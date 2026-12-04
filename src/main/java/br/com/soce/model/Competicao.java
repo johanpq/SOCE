@@ -14,6 +14,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
@@ -36,7 +37,7 @@ public class Competicao {
     private Integer quantidadeMembros;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, updatable = false)
     private TipoCompeticao tipo;
 
     @Enumerated(EnumType.STRING)
@@ -45,6 +46,13 @@ public class Competicao {
 
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal taxa = BigDecimal.ZERO;
+
+    @ManyToOne
+    @JoinColumn(name = "organizador_id")
+    private Usuario organizador;
+
+    @Enumerated(EnumType.STRING)
+    private StatusCompeticao status = StatusCompeticao.ABERTA;
 
     @OneToMany(mappedBy = "competicao", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Classificacao> classificacoes = new ArrayList<>();
@@ -118,6 +126,22 @@ public class Competicao {
 
     public void setTaxa(BigDecimal taxa) {
         this.taxa = taxa == null ? BigDecimal.ZERO : taxa;
+    }
+
+    public Usuario getOrganizador() {
+        return organizador;
+    }
+
+    public void setOrganizador(Usuario organizador) {
+        this.organizador = organizador;
+    }
+
+    public StatusCompeticao getStatus() {
+        return status;
+    }
+
+    public void setStatus(StatusCompeticao status) {
+        this.status = status;
     }
 
     public List<Classificacao> getClassificacoes() {
