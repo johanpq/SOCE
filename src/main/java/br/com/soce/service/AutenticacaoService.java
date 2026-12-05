@@ -49,6 +49,7 @@ public class AutenticacaoService {
     public TokenResponse autenticar(LoginRequest request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         Usuario usuario = usuarioRepository.findByEmailIgnoreCase(email)
+                .filter(Usuario::isAtivo)
                 .filter(candidato -> candidato.verificarSenha(request.senha()))
                 .orElseThrow(() -> new BadCredentialsException(CREDENCIAIS_INVALIDAS));
         return jwtService.emitir(usuario);
