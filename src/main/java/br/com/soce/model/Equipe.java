@@ -2,11 +2,13 @@ package br.com.soce.model;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 @Entity
@@ -20,7 +22,15 @@ public class Equipe extends Participante {
             inverseJoinColumns = @JoinColumn(name = "usuario_id"))
     private List<Usuario> atletas = new ArrayList<>();
 
+    @ManyToOne
+    @JoinColumn(name = "proprietario_id")
+    private Usuario proprietario;
+
     protected Equipe() {
+    }
+
+    public Equipe(String nome) {
+        this(nome, "equipe-" + UUID.randomUUID() + "@soce.invalid");
     }
 
     public Equipe(String nome, String email) {
@@ -46,5 +56,13 @@ public class Equipe extends Participante {
         if (atletas.remove(atleta) && atleta != null) {
             atleta.getMinhasEquipes().remove(this);
         }
+    }
+
+    public Usuario getProprietario() {
+        return proprietario;
+    }
+
+    public void setProprietario(Usuario proprietario) {
+        this.proprietario = proprietario;
     }
 }

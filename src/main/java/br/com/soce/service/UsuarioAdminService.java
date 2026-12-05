@@ -36,6 +36,7 @@ public class UsuarioAdminService {
         usuarioRepository.removerComoOrganizador(id);
         usuarioRepository.removerAssociacoesCompeticoes(id);
         usuarioRepository.removerAssociacoesEquipes(id);
+        usuarioRepository.removerProprietarioEquipes(id);
         usuarioRepository.removerAssociacoesInscricoes(id);
         usuarioRepository.removerAssociacoesClassificacoes(id);
         usuarioRepository.removerAssociacoesResultados(id);
