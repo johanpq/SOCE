@@ -4,9 +4,9 @@ import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -24,6 +24,18 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.FORBIDDEN)
     public Map<String, String> tratarAcessoNegado(AcessoNegadoException exception) {
         return Map.of("erro", exception.getMessage());
+    }
+
+    @ExceptionHandler(ConflitoException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, String> tratarConflito(ConflitoException exception) {
+        return Map.of("erro", exception.getMessage());
+    }
+
+    @ExceptionHandler(BadCredentialsException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public Map<String, String> tratarCredenciaisInvalidas(BadCredentialsException exception) {
+        return Map.of("erro", "Credenciais inválidas");
     }
 
     @ExceptionHandler(RegraNegocioException.class)
@@ -45,9 +57,4 @@ public class GlobalExceptionHandler {
         return Map.of("erro", "JSON inválido ou valor de enum desconhecido");
     }
 
-    @ExceptionHandler(MissingRequestHeaderException.class)
-    @ResponseStatus(HttpStatus.UNAUTHORIZED)
-    public Map<String, String> tratarCabecalhoAusente(MissingRequestHeaderException exception) {
-        return Map.of("erro", "Cabeçalho obrigatório ausente: " + exception.getHeaderName());
-    }
 }
