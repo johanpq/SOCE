@@ -7,6 +7,8 @@ import java.util.List;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -51,6 +53,13 @@ public class Inscricao {
     @ManyToOne(optional = false)
     @JoinColumn(name = "competicao_id", nullable = false)
     private Competicao competicao;
+
+    @Enumerated(EnumType.STRING)
+    private StatusInscricao status = StatusInscricao.PENDENTE_PAGAMENTO;
+
+    @ManyToOne
+    @JoinColumn(name = "participante_id")
+    private Participante participante;
 
     protected Inscricao() {
     }
@@ -121,5 +130,21 @@ public class Inscricao {
 
     public void setCompeticao(Competicao competicao) {
         this.competicao = competicao;
+    }
+
+    public StatusInscricao getStatus() {
+        return status;
+    }
+
+    public void setStatus(StatusInscricao status) {
+        this.status = status;
+    }
+
+    public Participante getParticipante() {
+        return participante;
+    }
+
+    public void setParticipante(Participante participante) {
+        this.participante = participante;
     }
 }
