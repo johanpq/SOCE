@@ -43,6 +43,22 @@ public class Classificacao {
     @JoinColumn(name = "competicao_id", nullable = false)
     private Competicao competicao;
 
+    @ManyToOne
+    @JoinColumn(name = "participante_id")
+    private Participante participante;
+
+    private Integer jogos = 0;
+
+    private Integer vitorias = 0;
+
+    private Integer empates = 0;
+
+    private Integer derrotas = 0;
+
+    private Integer golsPro = 0;
+
+    private Integer golsContra = 0;
+
     protected Classificacao() {
     }
 
@@ -94,5 +110,65 @@ public class Classificacao {
 
     public void setCompeticao(Competicao competicao) {
         this.competicao = competicao;
+    }
+
+    public Participante getParticipante() {
+        return participante;
+    }
+
+    public void setParticipante(Participante participante) {
+        this.participante = participante;
+    }
+
+    public Integer getJogos() {
+        return jogos == null ? 0 : jogos;
+    }
+
+    public void setJogos(Integer jogos) {
+        this.jogos = jogos;
+    }
+
+    public Integer getVitorias() {
+        return vitorias == null ? 0 : vitorias;
+    }
+
+    public void setVitorias(Integer vitorias) {
+        this.vitorias = vitorias;
+    }
+
+    public Integer getEmpates() {
+        return empates == null ? 0 : empates;
+    }
+
+    public void setEmpates(Integer empates) {
+        this.empates = empates;
+    }
+
+    public Integer getDerrotas() {
+        return derrotas == null ? 0 : derrotas;
+    }
+
+    public void setDerrotas(Integer derrotas) {
+        this.derrotas = derrotas;
+    }
+
+    public Integer getGolsPro() {
+        return golsPro == null ? 0 : golsPro;
+    }
+
+    public void setGolsPro(Integer golsPro) {
+        this.golsPro = golsPro;
+    }
+
+    public Integer getGolsContra() {
+        return golsContra == null ? 0 : golsContra;
+    }
+
+    public void setGolsContra(Integer golsContra) {
+        this.golsContra = golsContra;
+    }
+
+    public Integer getSaldoGols() {
+        return getGolsPro() - getGolsContra();
     }
 }

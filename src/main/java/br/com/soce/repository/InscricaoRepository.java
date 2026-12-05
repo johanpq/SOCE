@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import br.com.soce.model.Inscricao;
+import br.com.soce.model.Participante;
 
 public interface InscricaoRepository extends JpaRepository<Inscricao, Long> {
 
@@ -33,4 +34,14 @@ public interface InscricaoRepository extends JpaRepository<Inscricao, Long> {
     List<Inscricao> findInscricoesDoAtleta(@Param("usuarioId") Long usuarioId);
 
     List<Inscricao> findByCompeticaoIdOrderByDataInicioDesc(Long competicaoId);
+
+    @Query("""
+            select distinct participante
+            from Inscricao inscricao
+            join inscricao.participante participante
+            where inscricao.competicao.id = :competicaoId
+              and inscricao.status = br.com.soce.model.StatusInscricao.CONFIRMADA
+            order by participante.id
+            """)
+    List<Participante> findParticipantesConfirmados(@Param("competicaoId") Long competicaoId);
 }
