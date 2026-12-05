@@ -31,6 +31,9 @@ public class Usuario extends Participante {
     @Column(name = "tipo_usuario", nullable = false)
     private TipoUsuario tipoUsuario = TipoUsuario.USER;
 
+    @Column(name = "ativo", nullable = false, columnDefinition = "boolean default true")
+    private boolean ativo = true;
+
     @Embedded
     private Endereco endereco;
 
@@ -88,6 +91,14 @@ public class Usuario extends Participante {
             throw new IllegalArgumentException("O tipo de usuário é obrigatório.");
         }
         this.tipoUsuario = tipoUsuario;
+    }
+
+    public boolean isAtivo() {
+        return ativo;
+    }
+
+    public void setAtivo(boolean ativo) {
+        this.ativo = ativo;
     }
 
     public Endereco getEndereco() {
