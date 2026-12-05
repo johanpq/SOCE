@@ -36,7 +36,7 @@ public class Resultado {
     @Column(name = "premio", nullable = false, precision = 12, scale = 2)
     private List<BigDecimal> premios = new ArrayList<>();
 
-    protected Resultado() {
+    public Resultado() {
     }
 
     public Long getId() {
