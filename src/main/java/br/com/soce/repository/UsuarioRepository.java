@@ -28,6 +28,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	void removerAssociacoesEquipes(@Param("usuarioId") Long usuarioId);
 
 	@Modifying
+	@Query(value = "UPDATE equipes SET proprietario_id = NULL WHERE proprietario_id = :usuarioId", nativeQuery = true)
+	void removerProprietarioEquipes(@Param("usuarioId") Long usuarioId);
+
+	@Modifying
 	@Query(value = "DELETE FROM inscricao_atletas WHERE participante_id = :usuarioId", nativeQuery = true)
 	void removerAssociacoesInscricoes(@Param("usuarioId") Long usuarioId);
 
