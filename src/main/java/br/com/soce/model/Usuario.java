@@ -2,7 +2,6 @@ package br.com.soce.model;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 
@@ -21,8 +20,6 @@ import jakarta.persistence.Table;
 public class Usuario extends Participante {
 
     private static final BCryptPasswordEncoder PASSWORD_ENCODER = new BCryptPasswordEncoder();
-    private static final Pattern BCRYPT_HASH =
-            Pattern.compile("^\\$2[aby]\\$\\d{2}\\$[./A-Za-z0-9]{53}$");
 
     @Column(nullable = false, unique = true)
     private String cpf;
@@ -73,9 +70,7 @@ public class Usuario extends Participante {
         if (senha == null || senha.isBlank()) {
             throw new IllegalArgumentException("A senha não pode ser vazia.");
         }
-        this.senha = BCRYPT_HASH.matcher(senha).matches()
-                ? senha
-                : PASSWORD_ENCODER.encode(senha);
+        this.senha = PASSWORD_ENCODER.encode(senha);
     }
 
     public boolean verificarSenha(String senhaEmTexto) {

@@ -11,10 +11,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import br.com.soce.dto.CompeticaoRequest;
 import br.com.soce.dto.CompeticaoResponse;
@@ -35,10 +36,9 @@ public class CompeticaoController {
     @PostMapping
     public ResponseEntity<CompeticaoResponse> criar(
             @Valid @RequestBody CompeticaoRequest req,
-            // TEMPORÁRIO: a feat/auth substituirá este cabeçalho pela identidade autenticada.
-            @RequestHeader("X-Usuario-Id") Long usuarioId) {
+            @AuthenticationPrincipal Jwt jwt) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(CompeticaoResponse.de(competicaoService.criar(req, usuarioId)));
+                .body(CompeticaoResponse.de(competicaoService.criar(req, usuarioId(jwt))));
     }
 
     @GetMapping
@@ -58,29 +58,33 @@ public class CompeticaoController {
     public CompeticaoResponse atualizar(
             @PathVariable Long id,
             @Valid @RequestBody CompeticaoRequest req,
-            @RequestHeader("X-Usuario-Id") Long usuarioId) {
-        return CompeticaoResponse.de(competicaoService.atualizar(id, req, usuarioId));
+            @AuthenticationPrincipal Jwt jwt) {
+        return CompeticaoResponse.de(competicaoService.atualizar(id, req, usuarioId(jwt)));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> excluir(
             @PathVariable Long id,
-            @RequestHeader("X-Usuario-Id") Long usuarioId) {
-        competicaoService.excluir(id, usuarioId);
+            @AuthenticationPrincipal Jwt jwt) {
+        competicaoService.excluir(id, usuarioId(jwt));
         return ResponseEntity.noContent().build();
     }
 
     @PatchMapping("/{id}/iniciar")
     public CompeticaoResponse iniciar(
             @PathVariable Long id,
-            @RequestHeader("X-Usuario-Id") Long usuarioId) {
-        return CompeticaoResponse.de(competicaoService.iniciar(id, usuarioId));
+            @AuthenticationPrincipal Jwt jwt) {
+        return CompeticaoResponse.de(competicaoService.iniciar(id, usuarioId(jwt)));
     }
 
     @PatchMapping("/{id}/encerrar")
     public CompeticaoResponse encerrar(
             @PathVariable Long id,
-            @RequestHeader("X-Usuario-Id") Long usuarioId) {
-        return CompeticaoResponse.de(competicaoService.encerrar(id, usuarioId));
+            @AuthenticationPrincipal Jwt jwt) {
+        return CompeticaoResponse.de(competicaoService.encerrar(id, usuarioId(jwt)));
+    }
+
+    private Long usuarioId(Jwt jwt) {
+        return ((Number) jwt.getClaim("usuarioId")).longValue();
     }
 }
