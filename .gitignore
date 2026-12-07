@@ -34,4 +34,5 @@ build/
 
 ### environment variables ###
 .env
+.env.local
 application.properties
