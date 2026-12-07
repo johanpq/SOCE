@@ -41,7 +41,14 @@ export default function RegistrationsPage() {
     setSelected(competition)
   }
 
-  const openCompetitions = competitions.filter((item) => item.status === 'ABERTA')
+  const registeredCompetitionIds = new Set(
+    registrations
+      .filter((registration) => registration.status !== 'CANCELADA')
+      .map((registration) => registration.competicaoId),
+  )
+  const openCompetitions = competitions.filter(
+    (item) => item.status === 'ABERTA' && !registeredCompetitionIds.has(item.id),
+  )
   return <>
     <header className="mb-6">
       <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--leaf)]">Participação</p>
