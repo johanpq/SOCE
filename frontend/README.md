@@ -33,11 +33,12 @@ Configure `NEXT_PUBLIC_API_URL` com a URL base do backend Spring Boot. Essa vari
 - `src/lib/api.ts`: cliente HTTP compartilhado, tipagem de DTOs e Bearer JWT.
 - `src/lib/session.ts`: persistência de sessão por aba em `sessionStorage`, com expiração.
 
-As rotas protegidas verificam a sessão no cliente para navegação; a autorização definitiva permanece no backend. Respostas 5xx são apresentadas com mensagens genéricas, e o token não é enviado a logs.
+As rotas protegidas verificam a sessão no cliente para navegação; a autorização definitiva permanece no backend. Mensagens de erro enviadas pela API são exibidas ao usuário, e o token não é enviado a logs.
 
 ## Limites atuais da API
 
-- A API de equipes aceita IDs de atletas, mas ainda não oferece uma lista de atletas elegíveis. A interface permite adicionar/remover IDs e valida o tamanho da equipe quando a competição define quantidade de membros.
+- `GET /api/atletas` fornece a lista de atletas ativos para seleção múltipla nas equipes; a API de equipes recebe os IDs no campo `atletaIds`.
+- Competições aceitam datas opcionais `dataInicio` e `dataFim` no formato `yyyy-MM-dd`. Uma taxa igual a zero é exibida como inscrição gratuita.
 - O backend ainda não gera partidas de chaveamento; a tela usa `react-brackets` para exibir confrontos caso existam, e informa quando não há dados.
 - As APIs de partidas permitem registrar placares e calcular o campeão; ainda não expõem operações de presença, avanço de participantes por fase ou edição de vencedores/prêmios.
 - A resposta de resultado final contém campeão e classificação, mas não dados de prêmios.

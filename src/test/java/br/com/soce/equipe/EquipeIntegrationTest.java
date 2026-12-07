@@ -179,6 +179,62 @@ class EquipeIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+    @Test
+    void listaSomenteAtletasAtivosSemExporDadosPessoais() throws Exception {
+        Usuario solicitante = salvarUsuario();
+        Usuario inativo = salvarUsuario();
+        inativo.setAtivo(false);
+        usuarioRepository.save(inativo);
+        Usuario administrador = salvarUsuario();
+        administrador.setTipoUsuario(TipoUsuario.ADMIN);
+        usuarioRepository.save(administrador);
+
+        MvcResult result = mockMvc.perform(get("/api/atletas")
+                        .header("Authorization", "Bearer " + token(solicitante)))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode atletas = objectMapper.readTree(result.getResponse().getContentAsString());
+        assertTrue(java.util.stream.StreamSupport.stream(atletas.spliterator(), false)
+                .anyMatch(atleta -> atleta.get("id").longValue() == solicitante.getId()));
+        assertTrue(java.util.stream.StreamSupport.stream(atletas.spliterator(), false)
+                .noneMatch(atleta -> atleta.get("id").longValue() == inativo.getId()
+                        || atleta.get("id").longValue() == administrador.getId()));
+        assertTrue(java.util.stream.StreamSupport.stream(atletas.spliterator(), false)
+                .allMatch(atleta -> atleta.size() == 2 && atleta.has("id") && atleta.has("nome")));
+    }
+
+    @Test
+    void persisteEDevolveDatasIsoEPermiteTaxaZeroNaCompeticao() throws Exception {
+        Usuario organizador = salvarUsuario();
+        MvcResult criacao = mockMvc.perform(post("/api/competicoes")
+                        .header("Authorization", "Bearer " + token(organizador))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "nome": "Copa de Teste",
+                                  "descricao": "Competição de integração",
+                                  "dataInicio": "2027-04-12",
+                                  "dataFim": "2027-04-20",
+                                  "tipo": "PONTOS_CORRIDOS",
+                                  "modalidade": "INDIVIDUAL",
+                                  "taxa": 0
+                                }
+                                """))
+                .andExpect(status().isCreated())
+                .andReturn();
+
+        long id = objectMapper.readTree(criacao.getResponse().getContentAsString()).get("id").longValue();
+        MvcResult consulta = mockMvc.perform(get("/api/competicoes/{id}", id))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode competicao = objectMapper.readTree(consulta.getResponse().getContentAsString());
+
+        assertEquals("2027-04-12", competicao.get("dataInicio").stringValue());
+        assertEquals("2027-04-20", competicao.get("dataFim").stringValue());
+        assertEquals(0, competicao.get("taxa").decimalValue().compareTo(java.math.BigDecimal.ZERO));
+    }
+
     private Usuario salvarUsuario() {
         String identificador = UUID.randomUUID().toString();
         return usuarioRepository.saveAndFlush(new Usuario(
