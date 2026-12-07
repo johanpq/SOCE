@@ -55,6 +55,8 @@ export default function CompetitionDetailPage() {
   const [competition, setCompetition] = useState<Competicao | null>(null)
   const [standings, setStandings] = useState<Classificacao[]>([])
   const [matches, setMatches] = useState<Partida[]>([])
+  const [hasActiveRegistration, setHasActiveRegistration] = useState(false)
+  const [registrationStatusLoaded, setRegistrationStatusLoaded] = useState(false)
   const [finalResult, setFinalResult] = useState<ResultadoFinal | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [tab, setTab] = useState<Tab>('CLASSIFICACAO')
@@ -75,12 +77,21 @@ export default function CompetitionDetailPage() {
     }
     setLoading(true)
     setError('')
+    setRegistrationStatusLoaded(false)
     try {
       const item = await api.competicoes.buscar(id)
       setCompetition(item)
-      const [table, games] = await Promise.all([api.classificacao.listar(id), api.partidas.listar(id)])
+      const [table, games, registrations] = await Promise.all([
+        api.classificacao.listar(id),
+        api.partidas.listar(id),
+        api.inscricoes.minhas(),
+      ])
       setStandings(table)
       setMatches(games)
+      setHasActiveRegistration(registrations.some(
+        (registration) => registration.competicaoId === id && registration.status !== 'CANCELADA',
+      ))
+      setRegistrationStatusLoaded(true)
       if (item.status === 'ENCERRADA') {
         try {
           setFinalResult(await api.classificacao.resultado(id))
@@ -168,7 +179,7 @@ export default function CompetitionDetailPage() {
           <p className="mt-2 text-xs text-white/75">{competition.descricao || `${competition.status === 'ABERTA' ? 'Inscrições abertas' : competition.status === 'EM_ANDAMENTO' ? 'Em andamento' : 'Encerrada'} · Taxa R$ ${Number(competition.taxa).toFixed(2)}`}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {competition.status === 'ABERTA' && <button type="button" onClick={() => setRegistering(true)} className="rounded-md bg-[var(--lime)] px-4 py-2.5 text-xs font-bold text-[var(--forest-deep)]">Inscrever-se</button>}
+          {competition.status === 'ABERTA' && registrationStatusLoaded && !hasActiveRegistration && <button type="button" onClick={() => setRegistering(true)} className="rounded-md bg-[var(--lime)] px-4 py-2.5 text-xs font-bold text-[var(--forest-deep)]">Inscrever-se</button>}
           {canManage && <Link href={`/competicoes/${competition.id}/editar`} aria-label="Editar competição" className="grid size-10 place-items-center rounded-md border border-white/30 text-white hover:bg-white/10"><Pencil size={16} aria-hidden="true" /></Link>}
         </div>
       </div>
