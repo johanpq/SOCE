@@ -39,6 +39,8 @@ public class CompeticaoService {
         competicao.setOrganizador(usuario);
         competicao.setStatus(StatusCompeticao.ABERTA);
         competicao.setDescricao(req.descricao());
+        competicao.setDataInicio(req.dataInicio());
+        competicao.setDataFim(req.dataFim());
         competicao.setQuantidadeMembros(quantidadeMembros);
         competicao.setTaxa(req.taxa());
         return competicaoRepository.save(competicao);
@@ -74,6 +76,8 @@ public class CompeticaoService {
         Integer quantidadeMembros = validarMembros(req);
         competicao.setNome(req.nome());
         competicao.setDescricao(req.descricao());
+        competicao.setDataInicio(req.dataInicio());
+        competicao.setDataFim(req.dataFim());
         competicao.setModalidade(req.modalidade());
         competicao.setQuantidadeMembros(quantidadeMembros);
         competicao.setTaxa(req.taxa());
