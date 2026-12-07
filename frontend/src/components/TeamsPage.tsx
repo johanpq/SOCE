@@ -4,15 +4,16 @@ import { Pencil, Plus, Trash2, UserRound, Users } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import Feedback from '@/components/Feedback'
 import Modal from '@/components/Modal'
-import { api, apiErrorMessage, type Equipe } from '@/lib/api'
+import { api, apiErrorMessage, type Atleta, type Equipe } from '@/lib/api'
 
 export default function TeamsPage() {
   const [items, setItems] = useState<Equipe[]>([])
+  const [availableAthletes, setAvailableAthletes] = useState<Atleta[]>([])
   const [selected, setSelected] = useState<Equipe | null>(null)
   const [editing, setEditing] = useState<Equipe | null | false>(false)
   const [name, setName] = useState('')
   const [athleteIds, setAthleteIds] = useState<number[]>([])
-  const [athleteIdInput, setAthleteIdInput] = useState('')
+  const [loadingAthletes, setLoadingAthletes] = useState(false)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -38,23 +39,16 @@ export default function TeamsPage() {
     setError('')
     setName(team?.nome ?? '')
     setAthleteIds(team?.atletas.map((athlete) => athlete.id) ?? [])
-    setAthleteIdInput('')
     setEditing(team ?? null)
+    setLoadingAthletes(true)
+    void api.atletas.listar().then(setAvailableAthletes).catch((caught: unknown) => setError(apiErrorMessage(caught))).finally(() => setLoadingAthletes(false))
   }
 
-  function addAthlete() {
-    const id = Number(athleteIdInput)
-    if (!Number.isInteger(id) || id < 1) {
-      setError('Informe um ID de atleta válido.')
-      return
-    }
-    if (athleteIds.includes(id)) {
-      setError('Esse atleta já está na equipe.')
-      return
-    }
+  function toggleAthlete(id: number, checked: boolean) {
     setError('')
-    setAthleteIds((current) => [...current, id])
-    setAthleteIdInput('')
+    setAthleteIds((current) => checked
+      ? current.includes(id) ? current : [...current, id]
+      : current.filter((value) => value !== id))
   }
 
   async function save(event: FormEvent<HTMLFormElement>) {
@@ -154,19 +148,26 @@ export default function TeamsPage() {
           </label>
           <fieldset>
             <legend className="text-xs font-semibold text-[#29483a]">Atletas da equipe *</legend>
-            <p className="mt-1 text-[10px] leading-4 text-[var(--muted)]">A API atual não oferece uma lista de atletas elegíveis. Adicione os IDs fornecidos pelo organizador.</p>
-            <div className="mt-2 flex gap-2">
-              <input aria-label="ID do atleta" inputMode="numeric" type="number" min="1" step="1" value={athleteIdInput} onChange={(event) => setAthleteIdInput(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addAthlete() } }} className="min-w-0 flex-1 rounded-md border border-[#d9e3da] px-3 py-2.5 text-sm" />
-              <button type="button" onClick={addAthlete} className="rounded-md border border-[var(--line)] px-3 text-xs font-bold text-[var(--forest)]">Adicionar</button>
-            </div>
+            <p className="mt-1 text-[10px] leading-4 text-[var(--muted)]">Selecione os atletas cadastrados que farão parte da equipe.</p>
+            {loadingAthletes ? <p role="status" className="mt-3 text-xs text-[var(--muted)]">Carregando atletas...</p> : availableAthletes.length === 0
+              ? <p className="mt-3 text-xs text-[var(--muted)]">Nenhum atleta disponível.</p>
+              : <div className="mt-3 max-h-48 space-y-1 overflow-y-auto rounded-md border border-[var(--line)] p-2">
+                {availableAthletes.map((athlete) => <label key={athlete.id} className="flex cursor-pointer items-center gap-2 rounded px-2 py-2 text-xs text-[#29483a] hover:bg-[#f4f8f2]">
+                  <input type="checkbox" checked={athleteIds.includes(athlete.id)} onChange={(event) => toggleAthlete(athlete.id, event.target.checked)} className="size-4 accent-[#216b4b]" />
+                  <span className="min-w-0 flex-1 truncate">{athlete.nome}</span><span className="text-[10px] text-[var(--muted)]">#{athlete.id}</span>
+                </label>)}
+              </div>}
             <div className="mt-3 flex flex-wrap gap-2">
-              {athleteIds.map((id) => <span key={id} className="inline-flex items-center gap-2 rounded-md bg-[#edf5eb] px-2.5 py-1.5 text-xs font-semibold text-[#276342]">Atleta {id}<button type="button" onClick={() => setAthleteIds((current) => current.filter((value) => value !== id))} aria-label={`Remover atleta ${id}`} className="text-[#52655b]">×</button></span>)}
+              {athleteIds.map((id) => {
+                const athlete = availableAthletes.find((item) => item.id === id) ?? editingTeam?.atletas.find((item) => item.id === id)
+                return <span key={id} className="inline-flex items-center gap-2 rounded-md bg-[#edf5eb] px-2.5 py-1.5 text-xs font-semibold text-[#276342]">{athlete?.nome ?? `Atleta ${id}`}<button type="button" onClick={() => toggleAthlete(id, false)} aria-label={`Remover atleta ${id}`} className="text-[#52655b]">×</button></span>
+              })}
               {athleteIds.length === 0 && <span className="text-xs text-[var(--muted)]">Nenhum atleta adicionado.</span>}
             </div>
           </fieldset>
           <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
             <button type="button" onClick={() => setEditing(false)} className="rounded-md border border-[var(--line)] px-4 py-3 text-sm font-semibold">Cancelar</button>
-            <button disabled={saving || athleteIds.length === 0} className="rounded-md bg-[#216b4b] px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar equipe'}</button>
+            <button disabled={saving || loadingAthletes || athleteIds.length === 0} className="rounded-md bg-[#216b4b] px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{saving ? 'Salvando...' : 'Salvar equipe'}</button>
           </div>
         </form>
       </Modal>}

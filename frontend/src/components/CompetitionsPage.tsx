@@ -4,7 +4,7 @@ import { ArrowRight, Plus, Search, Trophy } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import Feedback from '@/components/Feedback'
-import { api, apiErrorMessage, type Competicao, type StatusCompeticao } from '@/lib/api'
+import { api, apiErrorMessage, formatTaxaInscricao, type Competicao, type StatusCompeticao } from '@/lib/api'
 import { readSession } from '@/lib/session'
 
 function statusLabel(status: StatusCompeticao) {
@@ -120,7 +120,7 @@ export default function CompetitionsPage() {
                 <p className="mt-1 min-h-10 text-xs leading-5 text-[var(--muted)]">{item.descricao || `${item.tipo === 'PONTOS_CORRIDOS' ? 'Pontos corridos' : 'Chaveamento'}${item.quantidadeMembros ? ` · ${item.quantidadeMembros} atletas por equipe` : ''}`}</p>
                 <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[#edf1ed] pt-3 text-xs">
                   <div><dt className="text-[#74847a]">Formato</dt><dd className="mt-1 font-semibold text-[#29483a]">{item.tipo === 'PONTOS_CORRIDOS' ? 'Pontos corridos' : 'Chaveamento'}</dd></div>
-                  <div><dt className="text-[#74847a]">Inscrição</dt><dd className="mt-1 font-semibold text-[#29483a]">{item.taxa === 0 ? 'Gratuita' : `R$ ${Number(item.taxa).toFixed(2)}`}</dd></div>
+                  <div><dt className="text-[#74847a]">Inscrição</dt><dd className="mt-1 font-semibold text-[#29483a]">{formatTaxaInscricao(item.taxa)}</dd></div>
                 </dl>
                 <Link href={`/competicoes/${item.id}`} className="mt-5 inline-flex items-center justify-between rounded-md border border-[var(--line)] px-3 py-2.5 text-xs font-bold text-[var(--forest)] hover:bg-[#f4f8f2]">
                   Ver competição <ArrowRight size={14} aria-hidden="true" />
