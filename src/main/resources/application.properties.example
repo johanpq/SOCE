@@ -1,0 +1,22 @@
+spring.application.name=soce
+
+spring.datasource.url=${DB_URL}
+spring.datasource.username=${DB_USERNAME}
+spring.datasource.password=${DB_PASSWORD}
+spring.datasource.driver-class-name=org.postgresql.Driver
+
+spring.datasource.hikari.pool-name=SoceHikariPool
+spring.datasource.hikari.maximum-pool-size=${DB_POOL_MAX_SIZE:5}
+spring.datasource.hikari.minimum-idle=${DB_POOL_MIN_IDLE:2}
+spring.datasource.hikari.idle-timeout=30000
+spring.datasource.hikari.max-lifetime=1800000
+spring.datasource.hikari.connection-timeout=20000
+# Required when DB_URL uses Supabase's transaction pooler.
+spring.datasource.hikari.data-source-properties.prepareThreshold=0
+
+spring.jpa.hibernate.ddl-auto=update
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+spring.jpa.properties.hibernate.temp.use_jdbc_metadata_defaults=false
+
+app.jwt.secret=${JWT_SECRET}
+app.jwt.expiration-seconds=${JWT_EXPIRATION_SECONDS:3600}
