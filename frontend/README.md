@@ -1,32 +1,43 @@
-# React + TypeScript + Vite
+# SOCE Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Aplicação web construída com Next.js App Router, TypeScript, Tailwind CSS v4 e `react-brackets`.
 
-Currently, two official plugins are available:
+## Desenvolvimento
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cp .env.example .env.local
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Configure `NEXT_PUBLIC_API_URL` com a URL base do backend Spring Boot. Essa variável contém somente o endereço público da API; não coloque tokens, senhas ou chaves secretas no frontend.
+
+## Rotas
+
+| Rota | Uso |
+|---|---|
+| `/login` | Autenticação |
+| `/register` | Cadastro |
+| `/competicoes` | Grade e filtros de competições |
+| `/competicoes/nova` | Criação |
+| `/competicoes/[id]` | Detalhe, classificação, chaveamento, partidas e resultados |
+| `/competicoes/[id]/editar` | Edição pelo organizador ou ADMIN |
+| `/equipes` | Equipes próprias e seus atletas |
+| `/inscricoes` | Inscrições e pagamento simulado |
+| `/admin/usuarios` | Administração de contas para ADMIN |
+
+## Estrutura
+
+- `src/app`: rotas, layout global e estilos Tailwind.
+- `src/components`: shell autenticado e fluxos de interface reutilizáveis.
+- `src/lib/api.ts`: cliente HTTP compartilhado, tipagem de DTOs e Bearer JWT.
+- `src/lib/session.ts`: persistência de sessão por aba em `sessionStorage`, com expiração.
+
+As rotas protegidas verificam a sessão no cliente para navegação; a autorização definitiva permanece no backend. Respostas 5xx são apresentadas com mensagens genéricas, e o token não é enviado a logs.
+
+## Limites atuais da API
+
+- A API de equipes aceita IDs de atletas, mas ainda não oferece uma lista de atletas elegíveis. A interface permite adicionar/remover IDs e valida o tamanho da equipe quando a competição define quantidade de membros.
+- O backend ainda não gera partidas de chaveamento; a tela usa `react-brackets` para exibir confrontos caso existam, e informa quando não há dados.
+- As APIs de partidas permitem registrar placares e calcular o campeão; ainda não expõem operações de presença, avanço de participantes por fase ou edição de vencedores/prêmios.
+- A resposta de resultado final contém campeão e classificação, mas não dados de prêmios.
