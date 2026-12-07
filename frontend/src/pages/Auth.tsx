@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Feedback from '../components/Feedback'
-import { api, enableDemoMode, formatApiError, setToken } from '../services/api'
+import { api, formatApiError, setToken } from '../services/api'
 
 export default function Auth() {
   const navigate = useNavigate()
@@ -93,13 +93,6 @@ export default function Auth() {
               {mode === 'login' ? 'Criar conta →' : 'Entrar →'}
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => { enableDemoMode(); navigate('/competicoes') }}
-            className="mt-5 rounded-md border border-[#d9e3da] px-3 py-2 text-[10px] font-medium text-[#61746a] transition hover:border-[#9db9a4] hover:bg-white"
-          >
-            Modo demonstração (sem backend)
-          </button>
         </section>
       </main>
       <footer className="flex justify-between px-6 py-5 text-[10px] text-[#74847a] md:px-10">

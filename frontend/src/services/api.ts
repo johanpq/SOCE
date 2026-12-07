@@ -1,4 +1,4 @@
-import { activateDemoMode, deactivateDemoMode, isDemoMode, mockRequest } from './mockApi'
+import { deactivateDemoMode, isDemoMode } from './mockApi'
 import { ApiError } from './apiError'
 
 export type TipoCompeticao = 'PONTOS_CORRIDOS' | 'CHAVEAMENTO'
@@ -152,14 +152,18 @@ export interface ApiErrorPayload {
   [key: string]: unknown
 }
 
+function isApiErrorPayload(value: unknown): value is ApiErrorPayload {
+  return value !== null
+    && typeof value === 'object'
+    && !Array.isArray(value)
+    && (!('erro' in value) || typeof value.erro === 'string')
+    && (!('message' in value) || typeof value.message === 'string')
+}
+
 const API_URL = (import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:8080'
 const TOKEN_KEY = 'soce_access_token'
 
 export { ApiError, formatApiError } from './apiError'
-
-export function enableDemoMode(): void {
-  setToken(activateDemoMode())
-}
 
 export function exitDemoMode(): void {
   deactivateDemoMode()
@@ -182,10 +186,6 @@ export function clearToken(): void {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (isDemoMode()) {
-    return mockRequest<T>(path, init)
-  }
-
   const token = getToken()
   const headers = new Headers(init.headers)
   if (init.body && !headers.has('Content-Type')) {
@@ -201,20 +201,20 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   }
 
   const text = await response.text()
-  let payload: ApiErrorPayload = {}
+  let payload: unknown = {}
   if (text) {
     try {
-      const parsed: unknown = JSON.parse(text)
-      payload = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)
-        ? parsed as ApiErrorPayload
-        : { message: JSON.stringify(parsed) }
+      payload = JSON.parse(text)
     } catch {
       payload = { message: text }
     }
   }
 
   if (!response.ok) {
-    throw new ApiError(response.status, payload)
+    const errorPayload: ApiErrorPayload = isApiErrorPayload(payload)
+      ? payload
+      : { message: typeof payload === 'string' ? payload : JSON.stringify(payload) }
+    throw new ApiError(response.status, errorPayload)
   }
   return payload as T
 }
