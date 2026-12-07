@@ -1,5 +1,14 @@
 # SOCE
 
+## Backend configuration
+
+Copy `src/main/resources/application.properties.example` to
+`src/main/resources/application.properties` and set `DB_URL`, `DB_USERNAME`,
+`DB_PASSWORD`, and `JWT_SECRET` in the environment (or the root `.env` file).
+When using Supabase's transaction pooler, keep
+`spring.datasource.hikari.data-source-properties.prepareThreshold=0` enabled;
+the pooler does not preserve PostgreSQL prepared statements between transactions.
+
 ## Equipes
 
 As operações abaixo exigem autenticação Bearer. Cada usuário consulta e gerencia apenas as equipes que criou.
