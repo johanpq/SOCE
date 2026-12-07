@@ -1,0 +1,65 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+  --forest: #123f2d;
+  --forest-deep: #0c3022;
+  --leaf: #267653;
+  --lime: #d3ef75;
+  --paper: #f3f6f2;
+  --line: #dfe7df;
+  --ink: #173c2c;
+  --muted: #6f7e75;
+  --font-sans: Arial, Helvetica, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-width: 320px;
+  background: var(--paper);
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button,
+a,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--leaf) 42%, white);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--lime);
+  color: var(--forest-deep);
+}
+
+.bracket-shell [data-scope="bracket"] {
+  --rb-accent: var(--leaf);
+  --rb-radius: 8px;
+  --rb-match-width: 15rem;
+}
