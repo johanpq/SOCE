@@ -152,6 +152,8 @@ docker run --rm -p 8080:8080 \
 
 Para implantar no Render, crie um **Web Service** conectado ao repositório e selecione **Docker** como ambiente. O Render usará o `Dockerfile` da raiz. Configure no serviço as variáveis `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` e `JWT_SECRET` com os dados do banco PostgreSQL e uma chave JWT própria. Configure também `APP_CORS_ALLOWED_ORIGINS` com a origem pública do frontend (por exemplo, `https://seu-frontend.onrender.com`).
 
+Durante o build, o Docker copia `application.properties.example` para `application.properties`, pois o arquivo local `application.properties` é ignorado pelo Git e não é enviado ao Render. Assim, a imagem contém as referências às variáveis de ambiente sem incluir credenciais.
+
 O servidor escuta a porta informada pelo Render (`PORT`); localmente, usa `8080` como padrão. Não use `localhost` na URL do banco hospedado: informe o endereço de rede fornecido pelo provedor do PostgreSQL.
 
 ### Frontend
