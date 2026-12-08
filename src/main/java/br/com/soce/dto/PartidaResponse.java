@@ -18,10 +18,10 @@ public record PartidaResponse(
         return new PartidaResponse(
                 partida.getId(),
                 partida.getRodada(),
-                partida.getMandante().getId(),
-                partida.getMandante().getNome(),
-                partida.getVisitante().getId(),
-                partida.getVisitante().getNome(),
+                partida.getMandante() == null ? null : partida.getMandante().getId(),
+                partida.getMandante() == null ? null : partida.getMandante().getNome(),
+                partida.getVisitante() == null ? null : partida.getVisitante().getId(),
+                partida.getVisitante() == null ? null : partida.getVisitante().getNome(),
                 partida.getGolsMandante(),
                 partida.getGolsVisitante(),
                 partida.getStatus());

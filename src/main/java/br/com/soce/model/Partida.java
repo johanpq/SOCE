@@ -26,10 +26,10 @@ public class Partida {
     @Column(nullable = false)
     private Integer rodada;
 
-    @ManyToOne(optional = false)
+    @ManyToOne
     private Participante mandante;
 
-    @ManyToOne(optional = false)
+    @ManyToOne
     private Participante visitante;
 
     private Integer golsMandante;
@@ -67,8 +67,16 @@ public class Partida {
         return mandante;
     }
 
+    public void setMandante(Participante mandante) {
+        this.mandante = mandante;
+    }
+
     public Participante getVisitante() {
         return visitante;
+    }
+
+    public void setVisitante(Participante visitante) {
+        this.visitante = visitante;
     }
 
     public Integer getGolsMandante() {

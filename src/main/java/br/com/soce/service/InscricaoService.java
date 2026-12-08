@@ -1,15 +1,18 @@
 package br.com.soce.service;
 
 import java.time.LocalDateTime;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.soce.dto.InscricaoRequest;
 import br.com.soce.dto.InscricaoResponse;
+import br.com.soce.dto.AtletaResponse;
 import br.com.soce.dto.PagamentoRequest;
 import br.com.soce.exception.AcessoNegadoException;
 import br.com.soce.exception.ConflitoException;
@@ -92,7 +95,11 @@ public class InscricaoService {
         }
 
         Inscricao inscricao = new Inscricao(competicao.getTaxa(), LocalDateTime.now(), true);
-        inscricao.setStatus(StatusInscricao.PENDENTE_PAGAMENTO);
+        boolean gratuita = competicao.getTaxa().signum() == 0;
+        inscricao.setStatus(gratuita ? StatusInscricao.CONFIRMADA : StatusInscricao.PENDENTE_PAGAMENTO);
+        if (gratuita) {
+            inscricao.setDataFinalizacao(LocalDateTime.now());
+        }
         inscricao.setCompeticao(competicao);
         inscricao.setParticipante(participante);
         inscricao.setAtletasInscritos(new ArrayList<>(atletas));
@@ -138,6 +145,24 @@ public class InscricaoService {
     }
 
     @Transactional(readOnly = true)
+    public List<AtletaResponse> listarParticipantesConfirmados(Long competicaoId) {
+        carregarCompeticao(competicaoId);
+        return inscricaoRepository.findParticipantesConfirmados(competicaoId).stream()
+                .flatMap(participante -> {
+                    if (participante instanceof Usuario atleta) {
+                        return Stream.of(AtletaResponse.de(atleta));
+                    }
+                    if (participante instanceof Equipe equipe) {
+                        return equipe.getAtletas().stream().map(AtletaResponse::de);
+                    }
+                    return Stream.empty();
+                })
+                .distinct()
+                .sorted(java.util.Comparator.comparing(AtletaResponse::nome))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<InscricaoResponse> listarPorCompeticao(Long competicaoId, Long usuarioId) {
         Competicao competicao = carregarCompeticao(competicaoId);
         Usuario usuario = carregarUsuario(usuarioId);
@@ -170,6 +195,9 @@ public class InscricaoService {
     private void validarCompeticaoAberta(Competicao competicao) {
         if (competicao.getStatus() != StatusCompeticao.ABERTA) {
             throw new RegraNegocioException("A competição não está aberta");
+        }
+        if (competicao.getDataFim() != null && competicao.getDataFim().isBefore(LocalDate.now())) {
+            throw new RegraNegocioException("O prazo de inscrição desta competição terminou");
         }
     }
 

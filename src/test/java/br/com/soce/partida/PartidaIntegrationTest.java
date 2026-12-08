@@ -103,6 +103,99 @@ class PartidaIntegrationTest {
         assertEquals(3, rodadas.size());
     }
 
+        @Test
+        void geraChaveamentoAvancaVencedoresEDefineCampeao() throws Exception {
+                Usuario organizador = salvarUsuario();
+                List<Usuario> atletas = salvarUsuarios(4);
+                Long competicaoId = criarCompeticao(organizador, "CHAVEAMENTO");
+                inscreverEPagarTodos(atletas, competicaoId);
+                iniciar(competicaoId, organizador);
+
+                JsonNode partidas = gerar(competicaoId, organizador, 201);
+                assertEquals(3, partidas.size());
+                List<JsonNode> semifinais = new ArrayList<>();
+                JsonNode finalPartida = null;
+                for (JsonNode partida : partidas) {
+                        if (partida.get("rodada").intValue() == 1) {
+                                semifinais.add(partida);
+                        } else {
+                                finalPartida = partida;
+                        }
+                }
+                assertEquals(2, semifinais.size());
+                assertTrue(finalPartida.get("mandanteId").isNull());
+                assertTrue(finalPartida.get("visitanteId").isNull());
+
+                for (JsonNode semifinal : semifinais) {
+                        Usuario mandante = localizarAtleta(atletas, semifinal.get("mandanteId").longValue());
+                        Usuario visitante = localizarAtleta(atletas, semifinal.get("visitanteId").longValue());
+                        registrarPlacar(competicaoId, semifinal, mandante, 2, visitante, 0, organizador);
+                }
+
+                JsonNode atualizadas = objectMapper.readTree(mockMvc
+                                .perform(get("/api/competicoes/{id}/partidas", competicaoId))
+                                .andExpect(status().isOk())
+                                .andReturn().getResponse().getContentAsString());
+                JsonNode finalAtualizada = atualizadas.get(2);
+                assertFalse(finalAtualizada.get("mandanteId").isNull());
+                assertFalse(finalAtualizada.get("visitanteId").isNull());
+                mockMvc.perform(put("/api/competicoes/{competicaoId}/partidas/{partidaId}/resultado",
+                                                competicaoId, finalAtualizada.get("id").longValue())
+                                                .header("Authorization", "Bearer " + token(organizador))
+                                                .contentType(MediaType.APPLICATION_JSON)
+                                                .content("""
+                                                                {"golsMandante":1,"golsVisitante":1}
+                                                                """))
+                                .andExpect(status().isUnprocessableEntity());
+
+                Usuario mandanteFinal = localizarAtleta(atletas, finalAtualizada.get("mandanteId").longValue());
+                Usuario visitanteFinal = localizarAtleta(atletas, finalAtualizada.get("visitanteId").longValue());
+                registrarPlacar(competicaoId, finalAtualizada, mandanteFinal, 1, visitanteFinal, 0, organizador);
+                MvcResult resultado = mockMvc.perform(post("/api/competicoes/{id}/resultado-final", competicaoId)
+                                                .header("Authorization", "Bearer " + token(organizador)))
+                                .andExpect(status().isOk())
+                                .andReturn();
+                assertEquals(mandanteFinal.getId(), objectMapper.readTree(resultado.getResponse().getContentAsString())
+                                .get("campeaoId").longValue());
+        }
+
+        @Test
+        void avancaByeAutomaticamenteNoChaveamentoImpar() throws Exception {
+                Usuario organizador = salvarUsuario();
+                List<Usuario> atletas = salvarUsuarios(3);
+                Long competicaoId = criarCompeticao(organizador, "CHAVEAMENTO");
+                inscreverEPagarTodos(atletas, competicaoId);
+                iniciar(competicaoId, organizador);
+
+                JsonNode partidas = gerar(competicaoId, organizador, 201);
+                assertEquals(3, partidas.size());
+                JsonNode semifinal = null;
+                JsonNode finalPartida = null;
+                for (JsonNode partida : partidas) {
+                        if (partida.get("rodada").intValue() == 1
+                                        && !partida.get("mandanteId").isNull()
+                                        && !partida.get("visitanteId").isNull()) {
+                                semifinal = partida;
+                        }
+                        if (partida.get("rodada").intValue() == 2) {
+                                finalPartida = partida;
+                        }
+                }
+        assertTrue(finalPartida.get("mandanteId").isNull());
+        assertTrue(finalPartida.get("visitanteId").isNull());
+
+                Usuario mandante = localizarAtleta(atletas, semifinal.get("mandanteId").longValue());
+                Usuario visitante = localizarAtleta(atletas, semifinal.get("visitanteId").longValue());
+                registrarPlacar(competicaoId, semifinal, mandante, 1, visitante, 0, organizador);
+                JsonNode atualizadas = objectMapper.readTree(mockMvc
+                                .perform(get("/api/competicoes/{id}/partidas", competicaoId))
+                                .andExpect(status().isOk())
+                                .andReturn().getResponse().getContentAsString());
+                JsonNode finalAtualizada = atualizadas.get(2);
+                assertFalse(finalAtualizada.get("mandanteId").isNull());
+                assertFalse(finalAtualizada.get("visitanteId").isNull());
+        }
+
     @Test
     void rejeitaGeracaoAbertaChaveamentoPoucosConfirmadosEUsuarioSemPermissao() throws Exception {
         Usuario organizador = salvarUsuario();
@@ -291,7 +384,7 @@ class PartidaIntegrationTest {
                         .header("Authorization", "Bearer " + token(organizador))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(new CompeticaoPayload(
-                                nome, tipo, "INDIVIDUAL", null, BigDecimal.ZERO))))
+                                nome, tipo, "INDIVIDUAL", null, new BigDecimal("10.00")))))
                 .andExpect(status().isCreated())
                 .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").longValue();

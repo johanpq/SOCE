@@ -70,10 +70,10 @@ export interface Classificacao {
 export interface Partida {
   id: number
   rodada: number
-  mandanteId: number
-  mandanteNome: string
-  visitanteId: number
-  visitanteNome: string
+  mandanteId: number | null
+  mandanteNome: string | null
+  visitanteId: number | null
+  visitanteNome: string | null
   golsMandante: number | null
   golsVisitante: number | null
   status: 'AGENDADA' | 'FINALIZADA'
@@ -179,6 +179,7 @@ export const api = {
     listar: (status?: StatusCompeticao) =>
       request<Competicao[]>(`/api/competicoes${status ? `?status=${status}` : ''}`),
     buscar: (id: number) => request<Competicao>(`/api/competicoes/${id}`),
+    participantes: (id: number) => request<Atleta[]>(`/api/competicoes/${id}/participantes`),
     salvar: (body: CompeticaoInput, id?: number) =>
       request<Competicao>(`/api/competicoes${id ? `/${id}` : ''}`, json(id ? 'PUT' : 'POST', body)),
     iniciar: (id: number) => request<Competicao>(`/api/competicoes/${id}/iniciar`, json('PATCH')),
@@ -226,4 +227,15 @@ export function apiErrorMessage(error: unknown): string {
 
 export function formatTaxaInscricao(valor: number): string {
   return valor === 0 ? 'Gratuita' : `R$ ${Number(valor).toFixed(2)}`
+}
+
+export function formatDataCompeticao(data: string | null): string | null {
+  return data ? new Date(`${data}T00:00:00`).toLocaleDateString('pt-BR') : null
+}
+
+export function dentroDoPrazoDeInscricao(competicao: Competicao, hoje = new Date()): boolean {
+  if (competicao.status !== 'ABERTA' || !competicao.dataFim) return competicao.status === 'ABERTA'
+  const dataFim = new Date(`${competicao.dataFim}T00:00:00`)
+  const dataHoje = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate())
+  return dataFim >= dataHoje
 }

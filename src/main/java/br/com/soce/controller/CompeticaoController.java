@@ -19,8 +19,10 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 
 import br.com.soce.dto.CompeticaoRequest;
 import br.com.soce.dto.CompeticaoResponse;
+import br.com.soce.dto.AtletaResponse;
 import br.com.soce.model.StatusCompeticao;
 import br.com.soce.service.CompeticaoService;
+import br.com.soce.service.InscricaoService;
 import jakarta.validation.Valid;
 
 @RestController
@@ -28,9 +30,11 @@ import jakarta.validation.Valid;
 public class CompeticaoController {
 
     private final CompeticaoService competicaoService;
+    private final InscricaoService inscricaoService;
 
-    public CompeticaoController(CompeticaoService competicaoService) {
+    public CompeticaoController(CompeticaoService competicaoService, InscricaoService inscricaoService) {
         this.competicaoService = competicaoService;
+        this.inscricaoService = inscricaoService;
     }
 
     @PostMapping
@@ -52,6 +56,11 @@ public class CompeticaoController {
     @GetMapping("/{id}")
     public CompeticaoResponse buscar(@PathVariable Long id) {
         return CompeticaoResponse.de(competicaoService.buscar(id));
+    }
+
+    @GetMapping("/{id}/participantes")
+    public List<AtletaResponse> listarParticipantes(@PathVariable Long id) {
+        return inscricaoService.listarParticipantesConfirmados(id);
     }
 
     @PutMapping("/{id}")

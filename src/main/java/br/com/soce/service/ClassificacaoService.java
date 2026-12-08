@@ -19,6 +19,7 @@ import br.com.soce.model.Participante;
 import br.com.soce.model.Resultado;
 import br.com.soce.model.StatusCompeticao;
 import br.com.soce.model.StatusPartida;
+import br.com.soce.model.TipoCompeticao;
 import br.com.soce.model.TipoUsuario;
 import br.com.soce.model.Usuario;
 import br.com.soce.repository.ClassificacaoRepository;
@@ -75,20 +76,34 @@ public class ClassificacaoService {
             throw new RegraNegocioException("A classificação final não está disponível");
         }
 
-        Classificacao campeao = classificacaoRepository.findByCompeticaoId(competicaoId).stream()
+        Participante participanteCampeao;
+        if (competicao.getTipo() == TipoCompeticao.CHAVEAMENTO) {
+            Partida finalPartida = partidas.stream()
+                .max(Comparator.comparing(Partida::getRodada))
+                .orElseThrow(() -> new RegraNegocioException("A final do chaveamento não foi gerada"));
+            participanteCampeao = finalPartida.getGolsMandante() > finalPartida.getGolsVisitante()
+                ? finalPartida.getMandante()
+                : finalPartida.getVisitante();
+        } else {
+            participanteCampeao = classificacaoRepository.findByCompeticaoId(competicaoId).stream()
                 .filter(item -> item.getParticipante() != null
-                        && item.getParticipante().getId().equals(classificacao.get(0).participanteId()))
+                    && item.getParticipante().getId().equals(classificacao.get(0).participanteId()))
+                .map(Classificacao::getParticipante)
                 .findFirst()
                 .orElseThrow(() -> new RegraNegocioException("O campeão não está na classificação"));
+        }
+        if (participanteCampeao == null) {
+            throw new RegraNegocioException("O campeão não está definido");
+        }
         Resultado resultado = new Resultado();
-        resultado.setVencedores(List.of(campeao.getParticipante()));
+        resultado.setVencedores(List.of(participanteCampeao));
         competicao.setResultado(resultado);
         competicao.setStatus(StatusCompeticao.ENCERRADA);
         competicaoRepository.save(competicao);
         return new ResultadoFinalResponse(
                 competicao.getId(),
-                campeao.getParticipante().getId(),
-                campeao.getParticipante().getNome(),
+                participanteCampeao.getId(),
+                participanteCampeao.getNome(),
                 classificacao);
     }
 

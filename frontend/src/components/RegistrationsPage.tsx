@@ -5,7 +5,7 @@ import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import Feedback from '@/components/Feedback'
 import RegistrationModal from '@/components/RegistrationModal'
-import { api, apiErrorMessage, formatTaxaInscricao, type Competicao, type Inscricao } from '@/lib/api'
+import { api, apiErrorMessage, dentroDoPrazoDeInscricao, formatDataCompeticao, formatTaxaInscricao, type Competicao, type Inscricao } from '@/lib/api'
 
 export default function RegistrationsPage() {
   const [competitions, setCompetitions] = useState<Competicao[]>([])
@@ -47,7 +47,7 @@ export default function RegistrationsPage() {
       .map((registration) => registration.competicaoId),
   )
   const openCompetitions = competitions.filter(
-    (item) => item.status === 'ABERTA' && !registeredCompetitionIds.has(item.id),
+    (item) => dentroDoPrazoDeInscricao(item) && !registeredCompetitionIds.has(item.id),
   )
   return <>
     <header className="mb-6">
@@ -63,6 +63,7 @@ export default function RegistrationsPage() {
             <p className="text-[9px] font-bold uppercase tracking-wide text-[#276342]">{item.modalidade === 'EQUIPE' ? 'Equipe' : 'Individual'} · {item.tipo === 'PONTOS_CORRIDOS' ? 'Pontos corridos' : 'Chaveamento'}</p>
             <h3 className="mt-2 font-bold text-[var(--forest)]">{item.nome}</h3>
             <p className="mt-1 text-xs text-[var(--muted)]">Taxa: {formatTaxaInscricao(item.taxa)}</p>
+            {(item.dataInicio || item.dataFim) && <p className="mt-1 text-[10px] text-[var(--muted)]">{item.dataInicio && `Início: ${formatDataCompeticao(item.dataInicio)}`}{item.dataInicio && item.dataFim && ' · '}{item.dataFim && `Término: ${formatDataCompeticao(item.dataFim)}`}</p>}
             <button type="button" onClick={() => { setSelected(item); setExisting(undefined) }} className="mt-4 inline-flex w-full items-center justify-between rounded-md bg-[#216b4b] px-3 py-2.5 text-xs font-bold text-white">Inscrever-se <ArrowRight size={14} aria-hidden="true" /></button>
           </article>)}
         </div>}
