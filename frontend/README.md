@@ -10,7 +10,9 @@ npm install
 npm run dev
 ```
 
-Configure `NEXT_PUBLIC_API_URL` com a URL base do backend Spring Boot. Essa variável contém somente o endereço público da API; não coloque tokens, senhas ou chaves secretas no frontend.
+Configure `NEXT_PUBLIC_API_URL` com a URL base do backend Spring Boot. O `.env.example` aponta para a API publicada (`https://soce.onrender.com`); para desenvolvimento local, use `http://localhost:8080`. Essa variável contém somente o endereço público da API; não coloque tokens, senhas ou chaves secretas no frontend. Como é uma variável `NEXT_PUBLIC_`, faça um novo build/deploy do frontend após alterá-la.
+
+No Render, configure `APP_CORS_ALLOWED_ORIGINS` no serviço do backend com a origem do frontend, sem caminho: `https://soce-delta.vercel.app`. Para desenvolvimento local, use `http://localhost:3000`. O backend aceita ambas por padrão a partir de `application.properties.example`; o valor definido no Render substitui o padrão.
 
 ## Rotas
 
