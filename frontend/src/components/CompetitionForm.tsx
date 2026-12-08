@@ -12,11 +12,14 @@ export default function CompetitionForm({ initial }: { initial?: Competicao }) {
   const [form, setForm] = useState({
     nome: initial?.nome ?? '',
     descricao: initial?.descricao ?? '',
+    dataInicio: initial?.dataInicio ?? '',
+    dataFim: initial?.dataFim ?? '',
     tipo: initial?.tipo ?? 'PONTOS_CORRIDOS' as TipoCompeticao,
     modalidade: initial?.modalidade ?? 'INDIVIDUAL' as Modalidade,
     quantidadeMembros: initial?.quantidadeMembros?.toString() ?? '',
     taxa: initial?.taxa.toString() ?? '0',
   })
+  const [gratuita, setGratuita] = useState(initial?.taxa === 0)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
 
@@ -27,10 +30,12 @@ export default function CompetitionForm({ initial }: { initial?: Competicao }) {
     const body: CompeticaoInput = {
       nome: form.nome.trim(),
       descricao: form.descricao.trim() || undefined,
+      dataInicio: form.dataInicio || undefined,
+      dataFim: form.dataFim || undefined,
       tipo: form.tipo,
       modalidade: form.modalidade,
       quantidadeMembros: form.modalidade === 'EQUIPE' ? Number(form.quantidadeMembros) : undefined,
-      taxa: Number(form.taxa),
+      taxa: gratuita ? 0 : Number(form.taxa),
     }
     try {
       const saved = await api.competicoes.salvar(body, initial?.id)
@@ -58,6 +63,14 @@ export default function CompetitionForm({ initial }: { initial?: Competicao }) {
           <label className="block text-xs font-semibold text-[#29483a]">Descrição
             <textarea maxLength={2000} rows={3} value={form.descricao} onChange={(event) => setForm({ ...form, descricao: event.target.value })} className={fieldClass} />
           </label>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="block text-xs font-semibold text-[#29483a]">Data de início
+              <input type="date" value={form.dataInicio} onChange={(event) => setForm({ ...form, dataInicio: event.target.value })} className={fieldClass} />
+            </label>
+            <label className="block text-xs font-semibold text-[#29483a]">Data de término
+              <input type="date" value={form.dataFim} onChange={(event) => setForm({ ...form, dataFim: event.target.value })} className={fieldClass} />
+            </label>
+          </div>
           <fieldset>
             <legend className="mb-2 text-xs font-semibold text-[#29483a]">Modalidade</legend>
             <div className="grid grid-cols-2 gap-3">
@@ -87,9 +100,16 @@ export default function CompetitionForm({ initial }: { initial?: Competicao }) {
               <input required type="number" min="1" step="1" value={form.quantidadeMembros} onChange={(event) => setForm({ ...form, quantidadeMembros: event.target.value })} className={fieldClass} />
             </label>
           )}
-          <label className="block text-xs font-semibold text-[#29483a]">Taxa de inscrição (R$)
-            <input required type="number" min="0" step="0.01" value={form.taxa} onChange={(event) => setForm({ ...form, taxa: event.target.value })} className={fieldClass} />
-          </label>
+          <fieldset>
+            <legend className="mb-2 text-xs font-semibold text-[#29483a]">Inscrição</legend>
+            <label className="flex items-center gap-2 text-xs font-medium text-[#29483a]">
+              <input type="checkbox" checked={gratuita} onChange={(event) => setGratuita(event.target.checked)} className="size-4 accent-[#216b4b]" />
+              Inscrição gratuita
+            </label>
+            <label className="mt-3 block text-xs font-semibold text-[#29483a]">Taxa de inscrição (R$)
+              <input required={!gratuita} disabled={gratuita} type="number" min="0" step="0.01" value={gratuita ? '0' : form.taxa} onChange={(event) => setForm({ ...form, taxa: event.target.value })} className={`${fieldClass} disabled:cursor-not-allowed disabled:bg-[#f3f6f2] disabled:text-[var(--muted)]`} />
+            </label>
+          </fieldset>
         </div>
         <aside className="flex flex-col justify-between rounded-md bg-[#f4f8f2] p-4">
           <div>

@@ -16,6 +16,8 @@ export interface Competicao {
   id: number
   nome: string
   descricao: string | null
+  dataInicio: string | null
+  dataFim: string | null
   tipo: TipoCompeticao
   modalidade: Modalidade
   quantidadeMembros: number | null
@@ -27,6 +29,8 @@ export interface Competicao {
 export interface CompeticaoInput {
   nome: string
   descricao?: string
+  dataInicio?: string
+  dataFim?: string
   tipo: TipoCompeticao
   modalidade: Modalidade
   quantidadeMembros?: number
@@ -145,14 +149,14 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (!response.ok) {
     const body = payload && typeof payload === 'object' ? payload as ErrorPayload : {}
-    const message = response.status >= 500
-      ? 'O servidor não conseguiu concluir a solicitação. Tente novamente mais tarde.'
-      : response.status === 403
-        ? 'Você não tem permissão para realizar esta ação.'
-        : typeof body.erro === 'string'
-          ? body.erro
-          : typeof body.message === 'string'
-            ? body.message
+    const message = typeof body.erro === 'string'
+      ? body.erro
+      : typeof body.message === 'string'
+        ? body.message
+        : response.status >= 500
+          ? 'O servidor não conseguiu concluir a solicitação. Tente novamente mais tarde.'
+          : response.status === 403
+            ? 'Você não tem permissão para realizar esta ação.'
             : 'Não foi possível concluir a solicitação. Tente novamente.'
     throw new ApiError(response.status, message)
   }
@@ -186,6 +190,9 @@ export const api = {
       request<Equipe>(`/api/equipes${id ? `/${id}` : ''}`, json(id ? 'PUT' : 'POST', body)),
     excluir: (id: number) => request<void>(`/api/equipes/${id}`, json('DELETE')),
   },
+  atletas: {
+    listar: () => request<Atleta[]>('/api/atletas'),
+  },
   inscricoes: {
     criar: (body: { competicaoId: number; equipeId?: number }) =>
       request<Inscricao>('/api/inscricoes', json('POST', body)),
@@ -215,4 +222,8 @@ export const api = {
 
 export function apiErrorMessage(error: unknown): string {
   return error instanceof ApiError ? error.message : 'Ocorreu um erro inesperado. Tente novamente.'
+}
+
+export function formatTaxaInscricao(valor: number): string {
+  return valor === 0 ? 'Gratuita' : `R$ ${Number(valor).toFixed(2)}`
 }

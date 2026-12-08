@@ -1,6 +1,7 @@
 package br.com.soce.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 
 import br.com.soce.model.Competicao;
 import br.com.soce.model.Modalidade;
@@ -11,6 +12,8 @@ public record CompeticaoResponse(
         Long id,
         String nome,
         String descricao,
+        LocalDate dataInicio,
+        LocalDate dataFim,
         TipoCompeticao tipo,
         Modalidade modalidade,
         Integer quantidadeMembros,
@@ -26,6 +29,8 @@ public record CompeticaoResponse(
                 competicao.getId(),
                 competicao.getNome(),
                 competicao.getDescricao(),
+                competicao.getDataInicio(),
+                competicao.getDataFim(),
                 competicao.getTipo(),
                 competicao.getModalidade(),
                 competicao.getQuantidadeMembros(),

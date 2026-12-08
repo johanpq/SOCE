@@ -31,3 +31,9 @@ O corpo de criação e atualização usa IDs de usuários cadastrados como atlet
 ```
 
 A criação exige pelo menos um atleta. A atualização substitui a lista de atletas pelos IDs enviados. As respostas incluem apenas o ID e o nome dos atletas, sem dados pessoais.
+
+## Atletas e competições
+
+`GET /api/atletas` exige autenticação Bearer e retorna somente ID e nome de usuários ativos com perfil `USER`, para seleção nas equipes.
+
+As competições aceitam `dataInicio` e `dataFim` opcionais em `yyyy-MM-dd`; essas datas são persistidas e retornadas em `GET /api/competicoes/{id}`. `taxa: 0` representa uma inscrição gratuita.

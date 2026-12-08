@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import Feedback from '@/components/Feedback'
 import Modal from '@/components/Modal'
 import RegistrationModal from '@/components/RegistrationModal'
-import { api, apiErrorMessage, type Classificacao, type Competicao, type Partida, type ResultadoFinal } from '@/lib/api'
+import { api, apiErrorMessage, formatTaxaInscricao, type Classificacao, type Competicao, type Partida, type ResultadoFinal } from '@/lib/api'
 import { readSession, type Session } from '@/lib/session'
 
 type Tab = 'CLASSIFICACAO' | 'CHAVEAMENTO' | 'PARTIDAS' | 'RESULTADO'
@@ -173,10 +173,16 @@ export default function CompetitionDetailPage() {
     <Link href="/competicoes" className="mb-4 inline-block text-xs font-semibold text-[var(--leaf)] hover:underline">← Todas as competições</Link>
     <section className="rounded-lg bg-[var(--forest)] px-5 py-5 text-white sm:px-8 sm:py-7">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--lime)]">{competition.modalidade === 'EQUIPE' ? 'Equipe' : 'Individual'} · {competition.tipo === 'PONTOS_CORRIDOS' ? 'Pontos corridos' : 'Chaveamento'}</p>
           <h1 className="mt-3 text-2xl font-black sm:text-3xl">{competition.nome}</h1>
-          <p className="mt-2 text-xs text-white/75">{competition.descricao || `${competition.status === 'ABERTA' ? 'Inscrições abertas' : competition.status === 'EM_ANDAMENTO' ? 'Em andamento' : 'Encerrada'} · Taxa R$ ${Number(competition.taxa).toFixed(2)}`}</p>
+          <p className="mt-2 text-xs text-white/75">{competition.descricao || (competition.status === 'ABERTA' ? 'Inscrições abertas' : competition.status === 'EM_ANDAMENTO' ? 'Em andamento' : 'Encerrada')}</p>
+          <p className="mt-2 text-xs text-white/75">Inscrição: {formatTaxaInscricao(competition.taxa)}</p>
+          {(competition.dataInicio || competition.dataFim) && <p className="mt-1 text-xs text-white/75">
+            {competition.dataInicio && `Início: ${new Date(`${competition.dataInicio}T00:00:00`).toLocaleDateString('pt-BR')}`}
+            {competition.dataInicio && competition.dataFim && ' · '}
+            {competition.dataFim && `Término: ${new Date(`${competition.dataFim}T00:00:00`).toLocaleDateString('pt-BR')}`}
+          </p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {competition.status === 'ABERTA' && registrationStatusLoaded && !hasActiveRegistration && <button type="button" onClick={() => setRegistering(true)} className="rounded-md bg-[var(--lime)] px-4 py-2.5 text-xs font-bold text-[var(--forest-deep)]">Inscrever-se</button>}
@@ -196,7 +202,7 @@ export default function CompetitionDetailPage() {
       </div>}
       {tab === 'CHAVEAMENTO' && <div>
         <div className="mb-3 flex items-center gap-2"><Trophy size={17} className="text-[var(--leaf)]" aria-hidden="true" /><h2 className="font-bold text-[var(--forest)]">Chaveamento</h2></div>
-        {matches.length ? <div className="bracket-shell overflow-hidden rounded-lg border border-[var(--line)] bg-white p-3 sm:p-5">
+        {matches.length ? <div className="bracket-shell min-w-0 overflow-x-auto rounded-lg border border-[var(--line)] bg-white p-3 sm:p-5">
           <Bracket stage={bracket} compact="bracket" classNames={{ match: 'rounded-md border border-[#dfe8df] bg-white shadow-sm', participant: 'flex min-w-48 justify-between gap-5 px-3 py-2 text-xs text-[#173c2c] data-winner:font-bold data-winner:text-[#216b4b]', connector: 'stroke-[#9db9a4]' }} />
         </div> : <Feedback variant="info" message="Ainda não há confrontos para exibir. O backend atual não oferece geração de chaveamento; a visualização aparecerá quando houver partidas cadastradas." />}
       </div>}

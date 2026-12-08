@@ -4,7 +4,7 @@ import { Check, CircleDollarSign } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import Feedback from '@/components/Feedback'
 import Modal from '@/components/Modal'
-import { api, apiErrorMessage, type Competicao, type Equipe, type Inscricao, type MetodoPagamento } from '@/lib/api'
+import { api, apiErrorMessage, formatTaxaInscricao, type Competicao, type Equipe, type Inscricao, type MetodoPagamento } from '@/lib/api'
 
 export default function RegistrationModal({
   competition,
@@ -97,7 +97,7 @@ export default function RegistrationModal({
         <dl className="mt-4 divide-y divide-[#e7eee7] rounded-md bg-[#f7faf6] px-4">
           <div className="flex justify-between gap-3 py-3 text-xs"><dt className="text-[var(--muted)]">Competição</dt><dd className="text-right font-semibold">{competition.nome}</dd></div>
           <div className="flex justify-between gap-3 py-3 text-xs"><dt className="text-[var(--muted)]">Participante</dt><dd className="text-right font-semibold">{pending.participanteNome ?? 'Inscrição individual'}</dd></div>
-          <div className="flex justify-between gap-3 py-3 text-xs"><dt className="text-[var(--muted)]">Taxa</dt><dd className="text-right text-base font-black text-[var(--forest)]">R$ {Number(pending.valor).toFixed(2)}</dd></div>
+          <div className="flex justify-between gap-3 py-3 text-xs"><dt className="text-[var(--muted)]">Taxa</dt><dd className="text-right text-base font-black text-[var(--forest)]">{formatTaxaInscricao(pending.valor)}</dd></div>
         </dl>
         <fieldset className="mt-4">
           <legend className="text-xs font-semibold text-[#29483a]">Pagamento simulado</legend>
@@ -124,7 +124,7 @@ export default function RegistrationModal({
           </select>}
           {competition.quantidadeMembros && <span className="mt-1 block text-[10px] font-normal text-[var(--muted)]">A competição exige {competition.quantidadeMembros} atletas por equipe.</span>}
         </label> : <p className="mt-5 rounded-md bg-[#f7faf6] p-3 text-sm text-[#52655b]">Participante: sua conta individual</p>}
-        <p className="mt-4 flex justify-between text-xs text-[var(--muted)]"><span>Taxa de inscrição</span><strong className="text-sm text-[var(--forest)]">R$ {Number(competition.taxa).toFixed(2)}</strong></p>
+        <p className="mt-4 flex justify-between text-xs text-[var(--muted)]"><span>Taxa de inscrição</span><strong className="text-sm text-[var(--forest)]">{formatTaxaInscricao(competition.taxa)}</strong></p>
         {error && <div className="mt-4"><Feedback message={error} /></div>}
         {competition.modalidade === 'EQUIPE' && !loadingTeams && eligibleTeams.length === 0 && <div className="mt-4"><Feedback variant="info" message="Nenhuma equipe elegível. Confira o tamanho exigido ou crie uma equipe em Minhas equipes." /></div>}
         <button disabled={submitting || loadingTeams || (competition.modalidade === 'EQUIPE' && !teamId)} className="mt-5 w-full rounded-md bg-[#216b4b] px-4 py-3 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-50">{submitting ? 'Criando inscrição...' : 'Continuar para pagamento'}</button>

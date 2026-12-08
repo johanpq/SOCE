@@ -6,8 +6,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import br.com.soce.model.Usuario;
+import br.com.soce.model.TipoUsuario;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
+
+	java.util.List<Usuario> findAllByTipoUsuarioAndAtivoTrueOrderByNomeAsc(TipoUsuario tipoUsuario);
 
 	boolean existsByEmailIgnoreCase(String email);
 
