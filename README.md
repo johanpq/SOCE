@@ -156,6 +156,16 @@ Durante o build, o Docker copia `application.properties.example` para `applicati
 
 O servidor escuta a porta informada pelo Render (`PORT`); localmente, usa `8080` como padrão. Não use `localhost` na URL do banco hospedado: informe o endereço de rede fornecido pelo provedor do PostgreSQL.
 
+## Implantação em produção
+
+A aplicação está publicada e o frontend se comunica com a API de produção:
+
+- **Frontend:** [https://soce-delta.vercel.app](https://soce-delta.vercel.app)
+- **Backend/API:** [https://soce.onrender.com](https://soce.onrender.com)
+- **Banco de dados:** PostgreSQL hospedado no Supabase.
+
+O frontend usa `NEXT_PUBLIC_API_URL=https://soce.onrender.com`. No backend, configure `APP_CORS_ALLOWED_ORIGINS=https://soce-delta.vercel.app` no Render para permitir chamadas originadas pelo frontend publicado. Credenciais do banco e `JWT_SECRET` devem ser mantidos nas variáveis privadas do serviço, nunca no frontend ou no repositório.
+
 ### Frontend
 
 Em outro terminal:
@@ -319,7 +329,7 @@ SOCE/
 - o repositório não configura HTTPS local;
 - a operação completa de chaveamento depende das partidas cadastradas pelo backend;
 - não há envio de notificações por e-mail ou push;
-- não há implantação de produção configurada no repositório.
+- a integração em produção depende da disponibilidade dos serviços externos de hospedagem e banco de dados.
 
 ## Repositório
 
