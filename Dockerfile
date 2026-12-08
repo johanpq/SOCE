@@ -6,7 +6,8 @@ COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 COPY src/ src/
 
-RUN ./mvnw -B -DskipTests package
+RUN cp src/main/resources/application.properties.example src/main/resources/application.properties \
+    && ./mvnw -B -DskipTests package
 
 FROM eclipse-temurin:17-jre-alpine
 
