@@ -136,6 +136,24 @@ A API ficará disponível em:
 http://localhost:8080
 ```
 
+### Docker e Render
+
+O `Dockerfile` na raiz compila o backend com Java 17 e empacota a aplicação em uma imagem de execução. Para testar localmente:
+
+```bash
+docker build -t soce-backend .
+docker run --rm -p 8080:8080 \
+  -e DB_URL='jdbc:postgresql://HOST:PORT/DATABASE' \
+  -e DB_USERNAME='usuario' \
+  -e DB_PASSWORD='senha' \
+  -e JWT_SECRET='uma-chave-secreta-com-pelo-menos-32-caracteres' \
+  soce-backend
+```
+
+Para implantar no Render, crie um **Web Service** conectado ao repositório e selecione **Docker** como ambiente. O Render usará o `Dockerfile` da raiz. Configure no serviço as variáveis `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` e `JWT_SECRET` com os dados do banco PostgreSQL e uma chave JWT própria. Configure também `APP_CORS_ALLOWED_ORIGINS` com a origem pública do frontend (por exemplo, `https://seu-frontend.onrender.com`).
+
+O servidor escuta a porta informada pelo Render (`PORT`); localmente, usa `8080` como padrão. Não use `localhost` na URL do banco hospedado: informe o endereço de rede fornecido pelo provedor do PostgreSQL.
+
 ### Frontend
 
 Em outro terminal:
