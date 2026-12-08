@@ -1,14 +1,14 @@
 'use client'
 
 import { Bracket, fromRounds, type MatchInput, type RoundInput } from 'react-brackets'
-import { CalendarDays, ClipboardList, Medal, Pencil, Trophy } from 'lucide-react'
+import { CalendarDays, ClipboardList, Medal, Pencil, Trophy, Users } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import Feedback from '@/components/Feedback'
 import Modal from '@/components/Modal'
 import RegistrationModal from '@/components/RegistrationModal'
-import { api, apiErrorMessage, formatTaxaInscricao, type Classificacao, type Competicao, type Partida, type ResultadoFinal } from '@/lib/api'
+import { api, apiErrorMessage, formatDataCompeticao, formatTaxaInscricao, type Atleta, type Classificacao, type Competicao, type Partida, type ResultadoFinal } from '@/lib/api'
 import { readSession, type Session } from '@/lib/session'
 
 type Tab = 'CLASSIFICACAO' | 'CHAVEAMENTO' | 'PARTIDAS' | 'RESULTADO'
@@ -19,14 +19,16 @@ function makeBracket(matches: Partida[]) {
   const rounds: RoundInput[] = [...grouped.entries()].sort(([a], [b]) => a - b).map(([number, roundMatches], index, all) => ({
     name: all.length === 1 ? 'Final' : index === all.length - 1 ? 'Final' : index === all.length - 2 ? 'Semifinal' : `Rodada ${number}`,
     matches: roundMatches.map((match): MatchInput => {
-      const winner = match.status !== 'FINALIZADA' || match.golsMandante === match.golsVisitante
+      const winner = match.status !== 'FINALIZADA'
         ? null
-        : match.golsMandante !== null && match.golsVisitante !== null && match.golsMandante > match.golsVisitante ? 0 : 1
+        : match.golsMandante !== null && match.golsVisitante !== null
+          ? match.golsMandante === match.golsVisitante ? null : match.golsMandante > match.golsVisitante ? 0 : 1
+          : match.mandanteId && !match.visitanteId ? 0 : !match.mandanteId && match.visitanteId ? 1 : null
       return {
         id: `partida-${match.id}`,
         participants: [
-          { id: String(match.mandanteId), name: match.mandanteNome, score: match.golsMandante ?? undefined },
-          { id: String(match.visitanteId), name: match.visitanteNome, score: match.golsVisitante ?? undefined },
+          { id: String(match.mandanteId ?? `vazio-${match.id}-a`), name: match.mandanteNome ?? 'A definir', score: match.golsMandante ?? undefined },
+          { id: String(match.visitanteId ?? `vazio-${match.id}-b`), name: match.visitanteNome ?? 'A definir', score: match.golsVisitante ?? undefined },
         ],
         winner: winner as 0 | 1 | null,
       }
@@ -55,6 +57,7 @@ export default function CompetitionDetailPage() {
   const [competition, setCompetition] = useState<Competicao | null>(null)
   const [standings, setStandings] = useState<Classificacao[]>([])
   const [matches, setMatches] = useState<Partida[]>([])
+  const [registeredPeople, setRegisteredPeople] = useState<Atleta[]>([])
   const [hasActiveRegistration, setHasActiveRegistration] = useState(false)
   const [registrationStatusLoaded, setRegistrationStatusLoaded] = useState(false)
   const [finalResult, setFinalResult] = useState<ResultadoFinal | null>(null)
@@ -81,13 +84,15 @@ export default function CompetitionDetailPage() {
     try {
       const item = await api.competicoes.buscar(id)
       setCompetition(item)
-      const [table, games, registrations] = await Promise.all([
+      const [table, games, registrations, competitors] = await Promise.all([
         api.classificacao.listar(id),
         api.partidas.listar(id),
         api.inscricoes.minhas(),
+        api.competicoes.participantes(id),
       ])
       setStandings(table)
       setMatches(games)
+      setRegisteredPeople(competitors)
       setHasActiveRegistration(registrations.some(
         (registration) => registration.competicaoId === id && registration.status !== 'CANCELADA',
       ))
@@ -107,6 +112,9 @@ export default function CompetitionDetailPage() {
   }
 
   useEffect(() => { setSession(readSession()); void load() }, [id])
+  useEffect(() => {
+    if (competition) setTab(competition.tipo === 'CHAVEAMENTO' ? 'CHAVEAMENTO' : 'CLASSIFICACAO')
+  }, [competition?.id])
 
   const canManage = Boolean(competition && session && (session.perfil === 'ADMIN' || session.usuarioId === competition.organizadorId))
   const tabs: { id: Tab; label: string }[] = competition?.tipo === 'CHAVEAMENTO'
@@ -171,24 +179,29 @@ export default function CompetitionDetailPage() {
 
   return <>
     <Link href="/competicoes" className="mb-4 inline-block text-xs font-semibold text-[var(--leaf)] hover:underline">← Todas as competições</Link>
-    <section className="rounded-lg bg-[var(--forest)] px-5 py-5 text-white sm:px-8 sm:py-7">
+    <section className={`rounded-lg px-5 py-5 text-white sm:px-8 sm:py-7 ${competition.status === 'ENCERRADA' ? 'bg-[#704044]' : 'bg-[var(--forest)]'}`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--lime)]">{competition.modalidade === 'EQUIPE' ? 'Equipe' : 'Individual'} · {competition.tipo === 'PONTOS_CORRIDOS' ? 'Pontos corridos' : 'Chaveamento'}</p>
           <h1 className="mt-3 text-2xl font-black sm:text-3xl">{competition.nome}</h1>
           <p className="mt-2 text-xs text-white/75">{competition.descricao || (competition.status === 'ABERTA' ? 'Inscrições abertas' : competition.status === 'EM_ANDAMENTO' ? 'Em andamento' : 'Encerrada')}</p>
+          {competition.status === 'ENCERRADA' && <p className="mt-2 inline-flex rounded-sm bg-white/15 px-2 py-1 text-[10px] font-bold uppercase">Encerrada · somente visualização</p>}
           <p className="mt-2 text-xs text-white/75">Inscrição: {formatTaxaInscricao(competition.taxa)}</p>
           {(competition.dataInicio || competition.dataFim) && <p className="mt-1 text-xs text-white/75">
-            {competition.dataInicio && `Início: ${new Date(`${competition.dataInicio}T00:00:00`).toLocaleDateString('pt-BR')}`}
+            {competition.dataInicio && `Início: ${formatDataCompeticao(competition.dataInicio)}`}
             {competition.dataInicio && competition.dataFim && ' · '}
-            {competition.dataFim && `Término: ${new Date(`${competition.dataFim}T00:00:00`).toLocaleDateString('pt-BR')}`}
+            {competition.dataFim && `Término: ${formatDataCompeticao(competition.dataFim)}`}
           </p>}
         </div>
         <div className="flex flex-wrap gap-2">
           {competition.status === 'ABERTA' && registrationStatusLoaded && !hasActiveRegistration && <button type="button" onClick={() => setRegistering(true)} className="rounded-md bg-[var(--lime)] px-4 py-2.5 text-xs font-bold text-[var(--forest-deep)]">Inscrever-se</button>}
-          {canManage && <Link href={`/competicoes/${competition.id}/editar`} aria-label="Editar competição" className="grid size-10 place-items-center rounded-md border border-white/30 text-white hover:bg-white/10"><Pencil size={16} aria-hidden="true" /></Link>}
+          {canManage && competition.status !== 'ENCERRADA' && <Link href={`/competicoes/${competition.id}/editar`} aria-label="Editar competição" className="grid size-10 place-items-center rounded-md border border-white/30 text-white hover:bg-white/10"><Pencil size={16} aria-hidden="true" /></Link>}
         </div>
       </div>
+    </section>
+    <section className="mt-5 border-y border-[var(--line)] py-4">
+      <div className="mb-3 flex items-center gap-2"><Users size={17} className="text-[var(--leaf)]" aria-hidden="true" /><h2 className="text-sm font-bold text-[var(--forest)]">Inscritos confirmados</h2><span className="text-xs text-[var(--muted)]">{registeredPeople.length}</span></div>
+      {registeredPeople.length === 0 ? <p className="text-xs text-[var(--muted)]">Ainda não há participantes confirmados.</p> : <ul className="grid gap-x-5 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">{registeredPeople.map((person) => <li key={person.id} className="truncate text-xs font-medium text-[#29483a]">{person.nome}</li>)}</ul>}
     </section>
     {error && <div className="mt-4"><Feedback message={error} /></div>}
     {notice && <div className="mt-4"><Feedback message={notice} variant="success" /></div>}
@@ -215,11 +228,11 @@ export default function CompetitionDetailPage() {
           {matches.map((match) => <article key={match.id} className="rounded-lg border border-[var(--line)] bg-white p-4">
             <div className="mb-3 flex justify-between text-[10px] uppercase tracking-wide text-[var(--muted)]"><span>Rodada {match.rodada}</span><span>{match.status === 'FINALIZADA' ? 'Finalizada' : 'Agendada'}</span></div>
             <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
-              <span className="truncate text-xs font-bold text-[var(--forest)]">{match.mandanteNome}</span>
+              <span className="truncate text-xs font-bold text-[var(--forest)]">{match.mandanteNome ?? 'A definir'}</span>
               <span className="min-w-16 rounded-md bg-[#f3f6f2] px-2 py-2 text-sm font-black text-[var(--forest)]">{match.golsMandante ?? '-'} × {match.golsVisitante ?? '-'}</span>
-              <span className="truncate text-xs font-bold text-[var(--forest)]">{match.visitanteNome}</span>
+              <span className="truncate text-xs font-bold text-[var(--forest)]">{match.visitanteNome ?? 'A definir'}</span>
             </div>
-            {canManage && competition.status === 'EM_ANDAMENTO' && <button type="button" onClick={() => { setScoreMatch(match); setHomeScore(String(match.golsMandante ?? 0)); setAwayScore(String(match.golsVisitante ?? 0)) }} className="mt-3 w-full rounded-md border border-[var(--line)] py-2.5 text-xs font-bold text-[var(--leaf)] hover:bg-[#f4f8f2]">Editar placar</button>}
+            {canManage && competition.status === 'EM_ANDAMENTO' && match.mandanteId && match.visitanteId && (competition.tipo !== 'CHAVEAMENTO' || match.status === 'AGENDADA') && <button type="button" onClick={() => { setScoreMatch(match); setHomeScore(String(match.golsMandante ?? 0)); setAwayScore(String(match.golsVisitante ?? 0)) }} className="mt-3 w-full rounded-md border border-[var(--line)] py-2.5 text-xs font-bold text-[var(--leaf)] hover:bg-[#f4f8f2]">Editar placar</button>}
           </article>)}
         </div>}
       </div>}

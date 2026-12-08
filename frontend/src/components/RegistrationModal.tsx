@@ -1,6 +1,7 @@
 'use client'
 
 import { Check, CircleDollarSign } from 'lucide-react'
+import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useState, type FormEvent } from 'react'
 import Feedback from '@/components/Feedback'
 import Modal from '@/components/Modal'
@@ -17,11 +18,13 @@ export default function RegistrationModal({
   onClose: () => void
   onComplete: () => void
 }) {
+  const router = useRouter()
+  const pathname = usePathname()
   const [teams, setTeams] = useState<Equipe[]>([])
   const [teamId, setTeamId] = useState('')
   const [paymentMethod, setPaymentMethod] = useState<MetodoPagamento>('PIX')
   const [pending, setPending] = useState<Inscricao | null>(existing ?? null)
-  const [done, setDone] = useState<'paid' | 'cancelled' | null>(null)
+  const [done, setDone] = useState<'paid' | 'registered' | 'cancelled' | null>(null)
   const [loadingTeams, setLoadingTeams] = useState(competition.modalidade === 'EQUIPE' && !existing)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -47,6 +50,11 @@ export default function RegistrationModal({
         equipeId: competition.modalidade === 'EQUIPE' ? Number(teamId) : undefined,
       })
       setPending(response)
+      if (response.status === 'CONFIRMADA') {
+        setDone('registered')
+        onComplete()
+        if (pathname !== '/inscricoes') router.push('/inscricoes')
+      }
     } catch (caught) {
       setError(apiErrorMessage(caught))
     } finally {
@@ -62,6 +70,7 @@ export default function RegistrationModal({
       await api.inscricoes.pagar(pending.id, paymentMethod)
       setDone('paid')
       onComplete()
+      if (pathname !== '/inscricoes') router.push('/inscricoes')
     } catch (caught) {
       setError(apiErrorMessage(caught))
     } finally {
@@ -86,10 +95,10 @@ export default function RegistrationModal({
 
   const eligibleTeams = teams
   return (
-    <Modal title={done === 'paid' ? 'Pagamento confirmado' : done === 'cancelled' ? 'Inscrição cancelada' : pending ? 'Confirmar pagamento' : 'Inscrever-se'} onClose={onClose}>
+    <Modal title={done === 'paid' ? 'Pagamento confirmado' : done === 'registered' ? 'Inscrição confirmada' : done === 'cancelled' ? 'Inscrição cancelada' : pending ? 'Confirmar pagamento' : 'Inscrever-se'} onClose={onClose}>
       {done ? <div className="text-center">
         <span className="mx-auto grid size-12 place-items-center rounded-full bg-[#eaf4e5] text-[#276342]"><Check size={22} aria-hidden="true" /></span>
-        <p className="mt-4 text-sm font-bold text-[var(--forest)]">{done === 'paid' ? 'Sua vaga foi confirmada pela API.' : 'A inscrição foi cancelada e não está ativa.'}</p>
+        <p className="mt-4 text-sm font-bold text-[var(--forest)]">{done === 'paid' ? 'Pagamento aprovado. Sua inscrição está confirmada.' : done === 'registered' ? 'Sua inscrição gratuita está confirmada.' : 'A inscrição foi cancelada e não está ativa.'}</p>
         <button type="button" onClick={onClose} className="mt-6 w-full rounded-md bg-[#216b4b] px-4 py-3 text-sm font-bold text-white">Fechar</button>
       </div> : pending ? <div>
         <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--leaf)]">Etapa 2 de 2</p>
@@ -110,7 +119,7 @@ export default function RegistrationModal({
         </fieldset>
         {error && <div className="mt-4"><Feedback message={error} /></div>}
         <button type="button" onClick={() => void confirmPayment()} disabled={submitting} className="mt-5 flex w-full items-center justify-center gap-2 rounded-md bg-[#216b4b] px-4 py-3 text-sm font-bold text-white disabled:opacity-60">
-          <CircleDollarSign size={16} aria-hidden="true" />{submitting ? 'Processando...' : 'Confirmar pagamento'}
+          <CircleDollarSign size={16} aria-hidden="true" />{submitting ? 'Processando...' : 'Pagar e ir para minhas inscrições'}
         </button>
         <button type="button" onClick={() => void cancelRegistration()} disabled={submitting} className="mt-2 w-full rounded-md px-4 py-3 text-xs font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60">Cancelar inscrição</button>
       </div> : <form onSubmit={createRegistration}>

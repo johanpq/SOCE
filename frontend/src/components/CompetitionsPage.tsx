@@ -4,7 +4,7 @@ import { ArrowRight, Plus, Search, Trophy } from 'lucide-react'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import Feedback from '@/components/Feedback'
-import { api, apiErrorMessage, formatTaxaInscricao, type Competicao, type StatusCompeticao } from '@/lib/api'
+import { api, apiErrorMessage, formatDataCompeticao, formatTaxaInscricao, type Competicao, type StatusCompeticao } from '@/lib/api'
 import { readSession } from '@/lib/session'
 
 function statusLabel(status: StatusCompeticao) {
@@ -111,13 +111,14 @@ export default function CompetitionsPage() {
           {filtered.map((item) => {
             const canManage = Boolean(identity && (identity.perfil === 'ADMIN' || identity.usuarioId === item.organizadorId))
             return (
-              <article key={item.id} className="flex flex-col rounded-lg border border-[var(--line)] bg-white p-4">
+              <article key={item.id} className={`flex flex-col rounded-lg border p-4 ${item.status === 'ENCERRADA' ? 'border-[#d9c4c4] bg-[#fbf4f3]' : 'border-[var(--line)] bg-white'}`}>
                 <div className="flex items-start justify-between gap-3">
                   <span className={`rounded-sm px-2 py-1 text-[9px] font-bold ${item.status === 'ABERTA' ? 'bg-[#eaf4e5] text-[#276342]' : item.status === 'EM_ANDAMENTO' ? 'bg-[#edf1ea] text-[#486a56]' : 'bg-[#f0f1ef] text-[#65736a]'}`}>{statusLabel(item.status)}</span>
                   <span className="text-[10px] font-medium text-[#74847a]">{item.modalidade === 'EQUIPE' ? 'Equipe' : 'Individual'}</span>
                 </div>
                 <h3 className="mt-4 text-lg font-bold text-[var(--forest)]">{item.nome}</h3>
                 <p className="mt-1 min-h-10 text-xs leading-5 text-[var(--muted)]">{item.descricao || `${item.tipo === 'PONTOS_CORRIDOS' ? 'Pontos corridos' : 'Chaveamento'}${item.quantidadeMembros ? ` · ${item.quantidadeMembros} atletas por equipe` : ''}`}</p>
+                {(item.dataInicio || item.dataFim) && <p className="mt-2 text-[10px] text-[var(--muted)]">{item.dataInicio && `Início: ${formatDataCompeticao(item.dataInicio)}`}{item.dataInicio && item.dataFim && ' · '}{item.dataFim && `Término: ${formatDataCompeticao(item.dataFim)}`}</p>}
                 <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[#edf1ed] pt-3 text-xs">
                   <div><dt className="text-[#74847a]">Formato</dt><dd className="mt-1 font-semibold text-[#29483a]">{item.tipo === 'PONTOS_CORRIDOS' ? 'Pontos corridos' : 'Chaveamento'}</dd></div>
                   <div><dt className="text-[#74847a]">Inscrição</dt><dd className="mt-1 font-semibold text-[#29483a]">{formatTaxaInscricao(item.taxa)}</dd></div>
@@ -125,7 +126,7 @@ export default function CompetitionsPage() {
                 <Link href={`/competicoes/${item.id}`} className="mt-5 inline-flex items-center justify-between rounded-md border border-[var(--line)] px-3 py-2.5 text-xs font-bold text-[var(--forest)] hover:bg-[#f4f8f2]">
                   Ver competição <ArrowRight size={14} aria-hidden="true" />
                 </Link>
-                {canManage && <div className="mt-3 flex gap-2 border-t border-[#edf1ed] pt-3">
+                {canManage && item.status !== 'ENCERRADA' && <div className="mt-3 flex gap-2 border-t border-[#edf1ed] pt-3">
                   {item.status === 'ABERTA' && <button type="button" onClick={() => void start(item)} className="rounded px-2 py-2 text-[10px] font-semibold text-[#276342] hover:bg-[#eaf4e5]">Iniciar</button>}
                   <button type="button" onClick={() => void remove(item)} className="rounded px-2 py-2 text-[10px] font-semibold text-red-700 hover:bg-red-50">Excluir</button>
                 </div>}

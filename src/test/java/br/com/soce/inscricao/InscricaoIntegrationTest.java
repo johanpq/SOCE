@@ -3,11 +3,13 @@ package br.com.soce.inscricao;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
@@ -229,6 +231,54 @@ class InscricaoIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(inscricaoRequest(competicao.getId(), segundaEquipe.getId())))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void listaPublicamenteSomenteAtletasConfirmadosEAplicaPrazoDeInscricao() throws Exception {
+        Usuario atletaConfirmado = salvarUsuario();
+        Usuario atletaPendente = salvarUsuario();
+        Competicao competicao = salvarCompeticao(atletaConfirmado, Modalidade.INDIVIDUAL, null);
+        inscreverEPagar(atletaConfirmado, competicao.getId());
+        criarInscricao(atletaPendente, competicao.getId());
+
+        MvcResult consulta = mockMvc.perform(get("/api/competicoes/{id}/participantes", competicao.getId()))
+                .andExpect(status().isOk())
+                .andReturn();
+        JsonNode participantes = objectMapper.readTree(consulta.getResponse().getContentAsString());
+        assertEquals(1, participantes.size());
+        assertEquals(atletaConfirmado.getNome(), participantes.get(0).get("nome").stringValue());
+
+        Competicao gratuita = salvarCompeticao(atletaPendente, Modalidade.INDIVIDUAL, null);
+        gratuita.setTaxa(BigDecimal.ZERO);
+        competicaoRepository.saveAndFlush(gratuita);
+        MvcResult inscricaoGratuita = mockMvc.perform(post("/api/inscricoes")
+                        .header("Authorization", "Bearer " + token(atletaPendente))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(inscricaoRequest(gratuita.getId(), null)))
+                .andExpect(status().isCreated())
+                .andReturn();
+        JsonNode confirmada = objectMapper.readTree(inscricaoGratuita.getResponse().getContentAsString());
+        assertEquals("CONFIRMADA", confirmada.get("status").stringValue());
+        assertTrue(confirmada.get("pagamento").isNull());
+
+        competicao.setDataFim(LocalDate.now().minusDays(1));
+        competicaoRepository.saveAndFlush(competicao);
+        mockMvc.perform(post("/api/inscricoes")
+                        .header("Authorization", "Bearer " + token(salvarUsuario()))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(inscricaoRequest(competicao.getId(), null)))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    private void inscreverEPagar(Usuario atleta, Long competicaoId) throws Exception {
+        long inscricaoId = criarInscricao(atleta, competicaoId);
+        mockMvc.perform(post("/api/inscricoes/{id}/pagamento", inscricaoId)
+                        .header("Authorization", "Bearer " + token(atleta))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"metodo":"PIX"}
+                                """))
+                .andExpect(status().isOk());
     }
 
     private Usuario salvarUsuario() {

@@ -55,9 +55,6 @@ public class PartidaService {
     public List<PartidaResponse> gerar(Long competicaoId, Long usuarioId) {
         Competicao competicao = carregarCompeticao(competicaoId);
         verificarPermissao(competicao, carregarUsuario(usuarioId));
-        if (competicao.getTipo() != TipoCompeticao.PONTOS_CORRIDOS) {
-            throw new RegraNegocioException("Chaveamento ainda não é suportado nesta versão");
-        }
         validarCompeticaoEmAndamento(competicao);
 
         List<Participante> participantes = inscricaoRepository
@@ -71,6 +68,23 @@ public class PartidaService {
             throw new ConflitoException("As partidas desta competição já foram geradas");
         }
 
+        List<Partida> partidas = competicao.getTipo() == TipoCompeticao.CHAVEAMENTO
+                ? gerarChaveamento(competicao, participantes)
+                : gerarPontosCorridos(competicao, participantes);
+
+        for (Participante participante : participantes) {
+            Classificacao classificacao = new Classificacao(1, BigDecimal.ZERO, true);
+            classificacao.setParticipante(participante);
+            classificacao.setAtletas(List.of(participante));
+            competicao.adicionarClassificacao(classificacao);
+        }
+        competicaoRepository.save(competicao);
+        return partidaRepository.saveAll(partidas).stream()
+                .map(PartidaResponse::de)
+                .toList();
+    }
+
+    private List<Partida> gerarPontosCorridos(Competicao competicao, List<Participante> participantes) {
         List<Participante> rotacao = new ArrayList<>(participantes);
         if (rotacao.size() % 2 != 0) {
             rotacao.add(null);
@@ -91,17 +105,109 @@ public class PartidaService {
             Participante ultimo = rotacao.remove(rotacao.size() - 1);
             rotacao.add(1, ultimo);
         }
+        return partidas;
+    }
 
-        for (Participante participante : participantes) {
-            Classificacao classificacao = new Classificacao(1, BigDecimal.ZERO, true);
-            classificacao.setParticipante(participante);
-            classificacao.setAtletas(List.of(participante));
-            competicao.adicionarClassificacao(classificacao);
+    private List<Partida> gerarChaveamento(Competicao competicao, List<Participante> participantes) {
+        int vagas = 1;
+        while (vagas < participantes.size()) {
+            vagas *= 2;
         }
-        competicaoRepository.save(competicao);
-        return partidaRepository.saveAll(partidas).stream()
-                .map(PartidaResponse::de)
-                .toList();
+
+        List<List<Partida>> rodadas = new ArrayList<>();
+        int partidasNaRodada = vagas / 2;
+        int numeroRodada = 1;
+        while (partidasNaRodada > 0) {
+            List<Partida> partidasRodada = new ArrayList<>();
+            for (int indice = 0; indice < partidasNaRodada; indice++) {
+                partidasRodada.add(new Partida(competicao, numeroRodada, null, null));
+            }
+            rodadas.add(partidasRodada);
+            partidasNaRodada /= 2;
+            numeroRodada++;
+        }
+
+        List<Partida> primeiraRodada = rodadas.get(0);
+        for (int indice = 0; indice < participantes.size(); indice++) {
+            Partida partida = primeiraRodada.get(indice / 2);
+            if (indice % 2 == 0) {
+                partida.setMandante(participantes.get(indice));
+            } else {
+                partida.setVisitante(participantes.get(indice));
+            }
+        }
+        for (Partida partida : primeiraRodada) {
+            if (partida.getMandante() == null || partida.getVisitante() == null) {
+                partida.setStatus(StatusPartida.FINALIZADA);
+            }
+        }
+        propagarAvancosAutomaticos(rodadas);
+        return rodadas.stream().flatMap(List::stream).toList();
+    }
+
+    private void propagarAvancosAutomaticos(List<List<Partida>> rodadas) {
+        for (int indiceRodada = 1; indiceRodada < rodadas.size(); indiceRodada++) {
+            List<Partida> anterior = rodadas.get(indiceRodada - 1);
+            List<Partida> atual = rodadas.get(indiceRodada);
+            for (int indice = 0; indice < atual.size(); indice++) {
+                Partida primeiroFilho = anterior.get(indice * 2);
+                Partida segundoFilho = anterior.get(indice * 2 + 1);
+                if (primeiroFilho.getStatus() != StatusPartida.FINALIZADA
+                        || segundoFilho.getStatus() != StatusPartida.FINALIZADA) {
+                    continue;
+                }
+                Partida partida = atual.get(indice);
+                partida.setMandante(vencedor(primeiroFilho));
+                partida.setVisitante(vencedor(segundoFilho));
+                if (partida.getMandante() == null || partida.getVisitante() == null) {
+                    partida.setStatus(StatusPartida.FINALIZADA);
+                }
+            }
+        }
+    }
+
+    private void avancarVencedores(Long competicaoId) {
+        List<Partida> partidas = partidaRepository.findByCompeticaoIdOrderByRodadaAscIdAsc(competicaoId);
+        Map<Integer, List<Partida>> rodadas = new HashMap<>();
+        partidas.forEach(partida -> rodadas.computeIfAbsent(partida.getRodada(), ignorado -> new ArrayList<>())
+                .add(partida));
+        int totalRodadas = rodadas.keySet().stream().max(Integer::compareTo).orElse(0);
+        for (int rodada = 2; rodada <= totalRodadas; rodada++) {
+            List<Partida> anterior = rodadas.get(rodada - 1);
+            List<Partida> atual = rodadas.get(rodada);
+            if (anterior == null || atual == null) {
+                continue;
+            }
+            for (int indice = 0; indice < atual.size(); indice++) {
+                Partida primeiroFilho = anterior.get(indice * 2);
+                Partida segundoFilho = anterior.get(indice * 2 + 1);
+                if (primeiroFilho.getStatus() != StatusPartida.FINALIZADA
+                        || segundoFilho.getStatus() != StatusPartida.FINALIZADA) {
+                    continue;
+                }
+                Partida partida = atual.get(indice);
+                partida.setMandante(vencedor(primeiroFilho));
+                partida.setVisitante(vencedor(segundoFilho));
+                if (partida.getMandante() == null || partida.getVisitante() == null) {
+                    partida.setStatus(StatusPartida.FINALIZADA);
+                }
+            }
+        }
+    }
+
+    private Participante vencedor(Partida partida) {
+        if (partida.getGolsMandante() == null || partida.getGolsVisitante() == null) {
+            if (partida.getMandante() == null) {
+                return partida.getVisitante();
+            }
+            if (partida.getVisitante() == null) {
+                return partida.getMandante();
+            }
+            return null;
+        }
+        return partida.getGolsMandante() > partida.getGolsVisitante()
+                ? partida.getMandante()
+                : partida.getVisitante();
     }
 
     @Transactional(readOnly = true)
@@ -123,13 +229,28 @@ public class PartidaService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException(
                         "Partida não encontrada: " + partidaId));
         validarCompeticaoEmAndamento(competicao);
+        if (partida.getStatus() == StatusPartida.FINALIZADA
+                && competicao.getTipo() == TipoCompeticao.CHAVEAMENTO) {
+            throw new RegraNegocioException("Esta partida do chaveamento já foi finalizada");
+        }
+        if (partida.getMandante() == null || partida.getVisitante() == null) {
+            throw new RegraNegocioException("A partida ainda aguarda participantes");
+        }
+        if (competicao.getTipo() == TipoCompeticao.CHAVEAMENTO
+                && req.golsMandante().equals(req.golsVisitante())) {
+            throw new RegraNegocioException("Partidas de chaveamento não podem terminar empatadas");
+        }
 
         partida.setGolsMandante(req.golsMandante());
         partida.setGolsVisitante(req.golsVisitante());
         partida.setStatus(StatusPartida.FINALIZADA);
         partida.setDataResultado(LocalDateTime.now());
         Partida salva = partidaRepository.save(partida);
-        recalcularClassificacao(competicao);
+        if (competicao.getTipo() == TipoCompeticao.CHAVEAMENTO) {
+            avancarVencedores(competicaoId);
+        } else {
+            recalcularClassificacao(competicao);
+        }
         return PartidaResponse.de(salva);
     }
 
@@ -151,6 +272,9 @@ public class PartidaService {
 
         for (Partida finalizada : partidaRepository.findByCompeticaoIdOrderByRodadaAscIdAsc(competicao.getId())) {
             if (finalizada.getStatus() != StatusPartida.FINALIZADA) {
+                continue;
+            }
+            if (finalizada.getMandante() == null || finalizada.getVisitante() == null) {
                 continue;
             }
             Classificacao mandante = porParticipante.get(finalizada.getMandante().getId());
